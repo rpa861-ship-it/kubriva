@@ -1,4 +1,4 @@
-// SceneForge — software 3D renderer (headless, deterministic)
+// Kubriva — software 3D renderer (headless, deterministic)
 #pragma once
 #include "scene.hpp"
 

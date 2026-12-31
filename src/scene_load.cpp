@@ -1,4 +1,4 @@
-// SceneForge — declarative scene loader + strict validation with helpful errors
+// Kubriva — declarative scene loader + strict validation with helpful errors
 #include "scene.hpp"
 #include <cstdio>
 #include <cstring>

@@ -1,4 +1,4 @@
-// SceneForge automated tests (no external dependencies)
+// Kubriva automated tests (no external dependencies)
 // Run: D:\AI\tools\node\node.exe tests\run_tests.mjs
 import { spawnSync, spawn } from 'node:child_process';
 import crypto from 'node:crypto';
@@ -9,12 +9,12 @@ import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const exe = path.join(root, 'build', 'sceneforge.exe');
-const exeMcp = path.join(root, 'build', 'sceneforge-mcp.exe');
-const exeGui = path.join(root, 'build', 'sceneforge-gui.exe');
-const exeConnect = path.join(root, 'build', 'sceneforge-connect.exe');
+const exe = path.join(root, 'build', 'kubriva.exe');
+const exeMcp = path.join(root, 'build', 'kubriva-mcp.exe');
+const exeGui = path.join(root, 'build', 'kubriva-gui.exe');
+const exeConnect = path.join(root, 'build', 'kubriva-connect.exe');
 const exeMcpClient = path.join(root, 'build', 'mcp-client.exe');
-const exeSetup = path.join(root, 'build', 'sceneforge-setup.exe');
+const exeSetup = path.join(root, 'build', 'kubriva-setup.exe');
 const tmp = path.join(root, 'build', 'test_tmp');
 
 let passed = 0, failed = 0;
@@ -96,16 +96,16 @@ function decodePng(p) {
 
 fs.rmSync(tmp, { recursive: true, force: true });
 fs.mkdirSync(tmp, { recursive: true });
-// Isolate the tests from a real user settings file (build\sceneforge-gui.settings.json) and
-// from SCENEFORGE_WORKS: by default no works folder is configured; works tests pass --works/--settings.
-delete process.env.SCENEFORGE_WORKS;
-process.env.SCENEFORGE_SETTINGS = path.join(tmp, 'no_settings.json');
+// Isolate the tests from a real user settings file (build\kubriva-gui.settings.json) and
+// from KUBRIVA_WORKS: by default no works folder is configured; works tests pass --works/--settings.
+delete process.env.KUBRIVA_WORKS;
+process.env.KUBRIVA_SETTINGS = path.join(tmp, 'no_settings.json');
 
 // ---------------------------------------------------------------
 section('CLI basics');
 {
   const v = run(['version']);
-  check(v.status === 0 && /SceneForge 1\.1\.0/.test(v.stdout), 'version prints version');
+  check(v.status === 0 && /Kubriva 1\.2\.0/.test(v.stdout), 'version prints version');
   const h = run(['help']);
   check(h.status === 0 && h.stdout.includes('validate') && h.stdout.includes('render') && h.stdout.includes('mcp'), 'help prints usage (utf-8)');
   const u = run(['frobnicate']);
@@ -620,7 +620,7 @@ section('GLB export of spot lights (KHR_lights_punctual)');
   check(seedL?.type === 'spot' && Math.abs(seedL.spot.outerConeAngle - rad(30)) < 1e-4 && Math.abs(seedL.spot.innerConeAngle - rad(22.5)) < 1e-4, 'top-level spot exported with outer 30° / inner 22.5° (penumbra 0.25)');
   check(lampL?.intensity === 30 && seedL?.intensity === 12 && Math.abs(seedL?.color?.[1] - 0.7605) < 0.01, 'spot intensity and linear color exported 1:1');
   check(dirL?.type === 'directional' && !dirL.spot, 'directional light still exported without spot cone');
-  check(!!lampL?.spot && !('angle' in lampL) && !('penumbra' in lampL), 'no SceneForge-only fields leak into glTF lights');
+  check(!!lampL?.spot && !('angle' in lampL) && !('penumbra' in lampL), 'no Kubriva-only fields leak into glTF lights');
 
   // node orientation: wrapper quaternion must map glTF light axis (0,0,-1) to the world travel direction
   const nodes = doc?.nodes || [];
@@ -784,114 +784,114 @@ await new Promise(async (resolve) => {
     // initialize
     const init = await rpc('initialize', { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'test', version: '1' } });
     check(init.result?.protocolVersion === '2025-03-26', 'initialize echoes client protocolVersion');
-    check(init.result?.serverInfo?.name === 'sceneforge' && init.result?.capabilities?.tools, 'initialize returns serverInfo and tools capability');
+    check(init.result?.serverInfo?.name === 'kubriva' && init.result?.capabilities?.tools, 'initialize returns serverInfo and tools capability');
     notify('notifications/initialized');
     const ping = await rpc('ping');
     check(ping.result && Object.keys(ping.result).length === 0, 'ping returns empty result');
 
     const tools = await rpc('tools/list');
     const names = (tools.result?.tools || []).map(t => t.name);
-    const expected = ['sceneforge_validate', 'sceneforge_describe', 'sceneforge_render', 'sceneforge_render_frames', 'sceneforge_export_glb', 'sceneforge_new_scene', 'sceneforge_docs', 'sceneforge_schema', 'sceneforge_save_work', 'sceneforge_list_works', 'sceneforge_load_work', 'sceneforge_view_work', 'sceneforge_delete_work'];
+    const expected = ['kubriva_validate', 'kubriva_describe', 'kubriva_render', 'kubriva_render_frames', 'kubriva_export_glb', 'kubriva_new_scene', 'kubriva_docs', 'kubriva_schema', 'kubriva_save_work', 'kubriva_list_works', 'kubriva_load_work', 'kubriva_view_work', 'kubriva_delete_work'];
     check(expected.every(n => names.includes(n)) && names.length === expected.length, `tools/list returns ${expected.length} tools`, names.join(','));
     check((tools.result?.tools || []).every(t => t.description && t.inputSchema && t.inputSchema.type === 'object'), 'all tools have description + inputSchema');
 
-    const docs = await callTool('sceneforge_docs');
+    const docs = await callTool('kubriva_docs');
     const docsText = textOf(docs);
-    check(docsText.includes('SceneForge') && docsText.includes('easing') && docsText.includes('box'), 'sceneforge_docs returns guide');
-    check(docsText.includes('"type": "spot"') && docsText.includes('penumbra') && docsText.includes('cube shadow'), 'sceneforge_docs documents spot lights and point/spot shadows');
+    check(docsText.includes('Kubriva') && docsText.includes('easing') && docsText.includes('box'), 'kubriva_docs returns guide');
+    check(docsText.includes('"type": "spot"') && docsText.includes('penumbra') && docsText.includes('cube shadow'), 'kubriva_docs documents spot lights and point/spot shadows');
 
-    const schemaRes = await callTool('sceneforge_schema');
+    const schemaRes = await callTool('kubriva_schema');
     const schemaText = textOf(schemaRes);
     let schemaDoc = null;
     try { schemaDoc = JSON.parse(schemaText); } catch {}
-    check(!!schemaDoc && schemaDoc.$schema?.includes('2020-12') && schemaDoc.$defs?.node, 'sceneforge_schema returns valid JSON Schema 2020-12');
+    check(!!schemaDoc && schemaDoc.$schema?.includes('2020-12') && schemaDoc.$defs?.node, 'kubriva_schema returns valid JSON Schema 2020-12');
     const topLightProps = schemaDoc?.$defs?.topLight?.properties || {};
     check(JSON.stringify(topLightProps.type).includes('spot') && !!topLightProps.angle && !!topLightProps.penumbra, 'schema topLight includes spot, angle, penumbra');
     check(JSON.stringify(schemaDoc?.$defs?.nodeLight?.properties?.type || '').includes('spot'), 'schema nodeLight includes spot');
 
     const resList = await rpc('resources/list');
     const uris = (resList.result?.resources || []).map(r => r.uri);
-    check(uris.includes('sceneforge://guide') && uris.includes('sceneforge://schema'), 'resources/list returns guide + schema');
-    const resRead = await rpc('resources/read', { uri: 'sceneforge://guide' });
+    check(uris.includes('kubriva://guide') && uris.includes('kubriva://schema'), 'resources/list returns guide + schema');
+    const resRead = await rpc('resources/read', { uri: 'kubriva://guide' });
     check(resRead.result?.contents?.[0]?.text?.length > 500, 'resources/read guide returns text');
-    const resRead2 = await rpc('resources/read', { uri: 'sceneforge://schema' });
+    const resRead2 = await rpc('resources/read', { uri: 'kubriva://schema' });
     check((resRead2.result?.contents?.[0]?.text || '').includes('$defs'), 'resources/read schema returns schema');
 
     // new scene templates via MCP
-    const tpl = await callTool('sceneforge_new_scene', { template: 'animation' });
+    const tpl = await callTool('kubriva_new_scene', { template: 'animation' });
     let tplScene = null;
     try { tplScene = JSON.parse(textOf(tpl)); } catch {}
-    check(!!tplScene && tplScene.version === 1 && tplScene.animations, 'sceneforge_new_scene returns animation template JSON');
+    check(!!tplScene && tplScene.version === 1 && tplScene.animations, 'kubriva_new_scene returns animation template JSON');
 
     // validate object scene
-    const val = await callTool('sceneforge_validate', { scene: tplScene });
-    check(!val.isError && /^OK:/m.test(textOf(val)), 'sceneforge_validate accepts scene object');
+    const val = await callTool('kubriva_validate', { scene: tplScene });
+    check(!val.isError && /^OK:/m.test(textOf(val)), 'kubriva_validate accepts scene object');
     // validate string scene
-    const val2 = await callTool('sceneforge_validate', { scene: JSON.stringify(tplScene) });
-    check(!val2.isError && /^OK:/m.test(textOf(val2)), 'sceneforge_validate accepts scene JSON string');
+    const val2 = await callTool('kubriva_validate', { scene: JSON.stringify(tplScene) });
+    check(!val2.isError && /^OK:/m.test(textOf(val2)), 'kubriva_validate accepts scene JSON string');
     // validate invalid scene
     const badScene = { version: 1, nodes: [{ id: 'c', mesh: { type: 'boks' } }] };
-    const valBad = await callTool('sceneforge_validate', { scene: badScene });
-    check(valBad.isError === true && textOf(valBad).includes("did you mean 'box'"), 'sceneforge_validate reports errors with suggestions (isError)');
+    const valBad = await callTool('kubriva_validate', { scene: badScene });
+    check(valBad.isError === true && textOf(valBad).includes("did you mean 'box'"), 'kubriva_validate reports errors with suggestions (isError)');
     // missing scene arg
-    const valMissing = await callTool('sceneforge_validate', {});
+    const valMissing = await callTool('kubriva_validate', {});
     check(valMissing.isError === true && /missing required argument 'scene'/.test(textOf(valMissing)), 'missing scene arg -> isError');
 
     const showcase = JSON.parse(fs.readFileSync(path.join(root, 'examples', 'showcase.json'), 'utf8'));
 
     // describe
-    const desc = await callTool('sceneforge_describe', { scene: showcase, time: 1.0 });
+    const desc = await callTool('kubriva_describe', { scene: showcase, time: 1.0 });
     const descText = textOf(desc);
-    check(!desc.isError && descText.includes('Scene: showcase') && descText.includes('World positions at t=1.000s') && descText.includes('clip \'showcase\''), 'sceneforge_describe returns summary + world positions');
+    check(!desc.isError && descText.includes('Scene: showcase') && descText.includes('World positions at t=1.000s') && descText.includes('clip \'showcase\''), 'kubriva_describe returns summary + world positions');
 
     // spot lights through MCP
     const spotMcpScene = { version: 1, lights: [{ id: 'sp', type: 'spot', position: [0, 4, 0], direction: [0, -1, 0], angle: 25, penumbra: 0.3, shadow: true }], nodes: [{ id: 'floor', mesh: 'plane' }] };
-    const spotVal = await callTool('sceneforge_validate', { scene: spotMcpScene });
+    const spotVal = await callTool('kubriva_validate', { scene: spotMcpScene });
     check(!spotVal.isError && /^OK:/m.test(textOf(spotVal)), 'MCP validate accepts a spot light scene');
-    const spotDesc = await callTool('sceneforge_describe', { scene: spotMcpScene });
+    const spotDesc = await callTool('kubriva_describe', { scene: spotMcpScene });
     check(!spotDesc.isError && textOf(spotDesc).includes('[spot dir=(0.00,-1.00,0.00)') && textOf(spotDesc).includes('angle=25.0 penumbra=0.30 shadow=on'), 'MCP describe shows spot light fields', textOf(spotDesc).slice(0, 200));
-    const spotBad = await callTool('sceneforge_validate', { scene: { version: 1, lights: [{ type: 'spot', angle: 120 }], nodes: [] } });
+    const spotBad = await callTool('kubriva_validate', { scene: { version: 1, lights: [{ type: 'spot', angle: 120 }], nodes: [] } });
     check(spotBad.isError === true && textOf(spotBad).includes('lights[0].angle'), 'MCP validate rejects spot angle out of range');
 
     // render -> image
-    const rend = await callTool('sceneforge_render', { scene: showcase, time: 0, width: 160, height: 120, ssaa: 1 });
+    const rend = await callTool('kubriva_render', { scene: showcase, time: 0, width: 160, height: 120, ssaa: 1 });
     const imgParts = (rend.content || []).filter(c => c.type === 'image');
     const txtParts = (rend.content || []).filter(c => c.type === 'text');
-    check(!rend.isError && txtParts.length === 1 && imgParts.length === 1, 'sceneforge_render returns text + image');
+    check(!rend.isError && txtParts.length === 1 && imgParts.length === 1, 'kubriva_render returns text + image');
     let info = null;
     if (imgParts[0]) {
       const png = Buffer.from(imgParts[0].data, 'base64');
       info = pngInfo(png);
-      check(imgParts[0].mimeType === 'image/png' && info && info.width === 160 && info.height === 120 && png.length > 1000, 'sceneforge_render image is valid 160x120 PNG', JSON.stringify(info));
+      check(imgParts[0].mimeType === 'image/png' && info && info.width === 160 && info.height === 120 && png.length > 1000, 'kubriva_render image is valid 160x120 PNG', JSON.stringify(info));
     }
     // render with out + camera override
-    const rend2 = await callTool('sceneforge_render', { scene: showcase, time: 2, width: 128, height: 96, ssaa: 1, out: 'mcp_render.png', camera: { position: [5, 3, 6], target: [0, 1, 0], fov: 40 } });
-    check(!rend2.isError && fs.existsSync(path.join(tmp, 'mcp_render.png')) && readPng(path.join(tmp, 'mcp_render.png'))?.width === 128, 'sceneforge_render saves PNG via out and applies camera override');
+    const rend2 = await callTool('kubriva_render', { scene: showcase, time: 2, width: 128, height: 96, ssaa: 1, out: 'mcp_render.png', camera: { position: [5, 3, 6], target: [0, 1, 0], fov: 40 } });
+    check(!rend2.isError && fs.existsSync(path.join(tmp, 'mcp_render.png')) && readPng(path.join(tmp, 'mcp_render.png'))?.width === 128, 'kubriva_render saves PNG via out and applies camera override');
 
     // camera override validation
-    const rendBadCam = await callTool('sceneforge_render', { scene: showcase, width: 96, height: 72, ssaa: 1, camera: { target: [0, 0, 0] } });
+    const rendBadCam = await callTool('kubriva_render', { scene: showcase, width: 96, height: 72, ssaa: 1, camera: { target: [0, 0, 0] } });
     check(rendBadCam.isError === true && /camera\.target requires camera\.position/.test(textOf(rendBadCam)), 'camera.target without position on auto-framed scene -> isError');
-    const rendBadFov = await callTool('sceneforge_render', { scene: showcase, width: 96, height: 72, ssaa: 1, camera: { fov: 500 } });
+    const rendBadFov = await callTool('kubriva_render', { scene: showcase, width: 96, height: 72, ssaa: 1, camera: { fov: 500 } });
     check(rendBadFov.isError === true && /fov must be in 1\.\.179/.test(textOf(rendBadFov)), 'invalid camera.fov -> isError');
 
     // render_frames
-    const frames = await callTool('sceneforge_render_frames', { scene: showcase, times: [0, 1.5, 3.0], width: 96, height: 72, ssaa: 1, outDir: 'frames', prefix: 'sh' });
+    const frames = await callTool('kubriva_render_frames', { scene: showcase, times: [0, 1.5, 3.0], width: 96, height: 72, ssaa: 1, outDir: 'frames', prefix: 'sh' });
     const fImgs = (frames.content || []).filter(c => c.type === 'image');
     const fTxt = textOf(frames);
-    check(!frames.isError && fImgs.length === 3 && fTxt.includes('frame 2: t=3.000s'), 'sceneforge_render_frames returns 3 images + summary');
+    check(!frames.isError && fImgs.length === 3 && fTxt.includes('frame 2: t=3.000s'), 'kubriva_render_frames returns 3 images + summary');
     const fPng0 = fImgs[0] ? Buffer.from(fImgs[0].data, 'base64') : null;
     const fPng1 = fImgs[1] ? Buffer.from(fImgs[1].data, 'base64') : null;
     check(fPng0 && fPng1 && !fPng0.equals(fPng1), 'render_frames images differ over time');
     check(fs.existsSync(path.join(tmp, 'frames', 'sh_00.png')) && fs.existsSync(path.join(tmp, 'frames', 'sh_02.png')), 'render_frames saves frames to outDir');
-    const framesBad = await callTool('sceneforge_render_frames', { scene: showcase, times: [] });
+    const framesBad = await callTool('kubriva_render_frames', { scene: showcase, times: [] });
     check(framesBad.isError === true, 'render_frames rejects empty times');
 
     // export via MCP
-    const exp = await callTool('sceneforge_export_glb', { scene: showcase, out: 'mcp_out/scene.glb', fps: 12 });
-    check(!exp.isError && fs.existsSync(path.join(tmp, 'mcp_out', 'scene.glb')) && textOf(exp).includes('Exported GLB'), 'sceneforge_export_glb writes .glb relative to root');
+    const exp = await callTool('kubriva_export_glb', { scene: showcase, out: 'mcp_out/scene.glb', fps: 12 });
+    check(!exp.isError && fs.existsSync(path.join(tmp, 'mcp_out', 'scene.glb')) && textOf(exp).includes('Exported GLB'), 'kubriva_export_glb writes .glb relative to root');
 
     // errors
-    const unk = await rpc('tools/call', { name: 'sceneforge_nope', arguments: {} });
+    const unk = await rpc('tools/call', { name: 'kubriva_nope', arguments: {} });
     check(unk.error?.code === -32602, 'unknown tool returns JSON-RPC -32602');
     const unkM = await rpc('no/such/method');
     check(unkM.error?.code === -32601, 'unknown method returns -32601');
@@ -961,46 +961,46 @@ function startRpc(bin, args) {
 }
 
 // ---------------------------------------------------------------
-section('Headless MCP server (sceneforge-mcp.exe)');
+section('Headless MCP server (kubriva-mcp.exe)');
 {
   const v = runExe(exeMcp, ['--version']);
-  check(v.status === 0 && /SceneForge MCP 1\.1\.0 \(headless\)/.test(v.stdout), 'sceneforge-mcp --version');
+  check(v.status === 0 && /Kubriva MCP 1\.2\.0 \(headless\)/.test(v.stdout), 'kubriva-mcp --version');
   const c = runExe(exeMcp, ['--check']);
-  check(c.status === 0 && /OK: headless MCP server/.test(c.stdout) && c.stdout.includes('13 tool(s)'), 'sceneforge-mcp --check');
+  check(c.status === 0 && /OK: headless MCP server/.test(c.stdout) && c.stdout.includes('13 tool(s)'), 'kubriva-mcp --check');
   const lt = runExe(exeMcp, ['--list-tools']);
-  check(lt.status === 0 && lt.stdout.includes('sceneforge_render') && lt.stdout.includes('sceneforge_save_work') && lt.stdout.includes('Total: 13 tool(s)'), 'sceneforge-mcp --list-tools');
+  check(lt.status === 0 && lt.stdout.includes('kubriva_render') && lt.stdout.includes('kubriva_save_work') && lt.stdout.includes('Total: 13 tool(s)'), 'kubriva-mcp --list-tools');
   const h = runExe(exeMcp, ['--help']);
-  check(h.status === 0 && h.stdout.includes('--root') && h.stdout.includes('--list-tools') && h.stdout.includes('--works') && h.stdout.includes('--settings'), 'sceneforge-mcp --help');
+  check(h.status === 0 && h.stdout.includes('--root') && h.stdout.includes('--list-tools') && h.stdout.includes('--works') && h.stdout.includes('--settings'), 'kubriva-mcp --help');
   // no GUI/OpenGL imports in the headless binary (PE import table: only system DLLs)
   const binBuf = fs.readFileSync(exeMcp);
-  check(!binBuf.includes(Buffer.from('opengl32.dll', 'latin1')) && !binBuf.includes(Buffer.from('user32.dll', 'latin1')) && !binBuf.includes(Buffer.from('gdi32.dll', 'latin1')), 'sceneforge-mcp.exe has no OpenGL/User32/GDI32 imports (fully headless)');
+  check(!binBuf.includes(Buffer.from('opengl32.dll', 'latin1')) && !binBuf.includes(Buffer.from('user32.dll', 'latin1')) && !binBuf.includes(Buffer.from('gdi32.dll', 'latin1')), 'kubriva-mcp.exe has no OpenGL/User32/GDI32 imports (fully headless)');
   const gi = runExe(exeGui, ['--version']);
-  check(gi.status === 0 && /SceneForge GUI 1\.1\.0/.test(gi.stdout), 'sceneforge-gui --version');
+  check(gi.status === 0 && /Kubriva GUI 1\.2\.0/.test(gi.stdout), 'kubriva-gui --version');
   const gh = runExe(exeGui, ['--help']);
-  check(gh.status === 0 && gh.stdout.includes('--mcp') && gh.stdout.includes('--shot') && gh.stdout.includes('sceneforge_gui_open') && gh.stdout.includes('--works') && gh.stdout.includes('--settings') && gh.stdout.includes('--open-work') && gh.stdout.includes('--shot-window') && gh.stdout.includes('sceneforge_gui_works'), 'sceneforge-gui --help');
+  check(gh.status === 0 && gh.stdout.includes('--mcp') && gh.stdout.includes('--shot') && gh.stdout.includes('kubriva_gui_open') && gh.stdout.includes('--works') && gh.stdout.includes('--settings') && gh.stdout.includes('--open-work') && gh.stdout.includes('--shot-window') && gh.stdout.includes('kubriva_gui_works'), 'kubriva-gui --help');
   const gu = runExe(exeGui, ['--nope']);
-  check(gu.status === 1 && /unknown option/.test(gu.stderr), 'sceneforge-gui rejects unknown option');
+  check(gu.status === 1 && /unknown option/.test(gu.stderr), 'kubriva-gui rejects unknown option');
 
   const cli = startRpc(exeMcp, ['--root', tmp]);
   try {
     const init = await cli.rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '1' } });
-    check(init.result?.serverInfo?.name === 'sceneforge' && init.result?.protocolVersion === '2025-06-18' && init.result?.instructions?.length > 100, 'mcp: initialize returns serverInfo/protocolVersion/instructions');
+    check(init.result?.serverInfo?.name === 'kubriva' && init.result?.protocolVersion === '2025-06-18' && init.result?.instructions?.length > 100, 'mcp: initialize returns serverInfo/protocolVersion/instructions');
     cli.notify('notifications/initialized');
     const tools = await cli.rpc('tools/list');
     const names = (tools.result?.tools || []).map(t => t.name);
-    check(names.length === 13 && names.includes('sceneforge_render') && names.includes('sceneforge_validate') && names.includes('sceneforge_save_work') && names.includes('sceneforge_list_works') && names.includes('sceneforge_load_work') && names.includes('sceneforge_view_work') && names.includes('sceneforge_delete_work'), 'mcp: tools/list returns the 13 shared tools', names.join(','));
+    check(names.length === 13 && names.includes('kubriva_render') && names.includes('kubriva_validate') && names.includes('kubriva_save_work') && names.includes('kubriva_list_works') && names.includes('kubriva_load_work') && names.includes('kubriva_view_work') && names.includes('kubriva_delete_work'), 'mcp: tools/list returns the 13 shared tools', names.join(','));
     const pistol = JSON.parse(fs.readFileSync(path.join(root, 'examples', 'pistol.json'), 'utf8'));
-    const val = await cli.callTool('sceneforge_validate', { scene: pistol });
-    check(!val.isError && /^OK:/m.test(cli.textOf(val)) && cli.textOf(val).includes('77 node(s)'), 'mcp: sceneforge_validate validates the 77-node pistol');
-    const desc = await cli.callTool('sceneforge_describe', { scene: pistol, time: 2.0 });
-    check(!desc.isError && cli.textOf(desc).includes('reload') && cli.textOf(desc).includes('fire'), 'mcp: sceneforge_describe lists pistol clips');
-    const rend = await cli.callTool('sceneforge_render', { scene: pistol, time: 0.35, width: 160, height: 120, ssaa: 1, out: 'pistol_mcp.png' });
+    const val = await cli.callTool('kubriva_validate', { scene: pistol });
+    check(!val.isError && /^OK:/m.test(cli.textOf(val)) && cli.textOf(val).includes('77 node(s)'), 'mcp: kubriva_validate validates the 77-node pistol');
+    const desc = await cli.callTool('kubriva_describe', { scene: pistol, time: 2.0 });
+    check(!desc.isError && cli.textOf(desc).includes('reload') && cli.textOf(desc).includes('fire'), 'mcp: kubriva_describe lists pistol clips');
+    const rend = await cli.callTool('kubriva_render', { scene: pistol, time: 0.35, width: 160, height: 120, ssaa: 1, out: 'pistol_mcp.png' });
     const rimgs = cli.imgsOf(rend);
     let rinfo = null;
     if (rimgs[0]) rinfo = pngInfo(Buffer.from(rimgs[0].data, 'base64'));
-    check(!rend.isError && rimgs.length === 1 && rinfo?.width === 160 && rinfo?.height === 120 && fs.existsSync(path.join(tmp, 'pistol_mcp.png')), 'mcp: sceneforge_render renders pistol -> PNG image + out file');
-    const docs = await cli.callTool('sceneforge_docs');
-    check(cli.textOf(docs).includes('sceneforge-mcp.exe') && cli.textOf(docs).includes('sceneforge-gui.exe') && cli.textOf(docs).includes('extrude'), 'mcp: docs mention both programs and new mesh types');
+    check(!rend.isError && rimgs.length === 1 && rinfo?.width === 160 && rinfo?.height === 120 && fs.existsSync(path.join(tmp, 'pistol_mcp.png')), 'mcp: kubriva_render renders pistol -> PNG image + out file');
+    const docs = await cli.callTool('kubriva_docs');
+    check(cli.textOf(docs).includes('kubriva-mcp.exe') && cli.textOf(docs).includes('kubriva-gui.exe') && cli.textOf(docs).includes('extrude'), 'mcp: docs mention both programs and new mesh types');
     const resList = await cli.rpc('resources/list');
     check((resList.result?.resources || []).length === 2, 'mcp: resources/list returns 2 resources');
     const unk = await cli.rpc('no/such/method');
@@ -1014,7 +1014,7 @@ section('Headless MCP server (sceneforge-mcp.exe)');
 }
 
 // ---------------------------------------------------------------
-section('GUI application (sceneforge-gui.exe: --shot and live --mcp)');
+section('GUI application (kubriva-gui.exe: --shot and live --mcp)');
 {
   // 1) automated offscreen frame -> PNG
   const shot = path.join(tmp, 'gui_shot.png');
@@ -1057,74 +1057,74 @@ section('GUI application (sceneforge-gui.exe: --shot and live --mcp)');
   const cli = startRpc(exeGui, ['--mcp', '--width', '640', '--height', '420', '--root', root]);
   try {
     const init = await cli.rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '1' } });
-    check(init.result?.serverInfo?.name === 'sceneforge-gui' && init.result?.instructions?.includes('sceneforge_gui_open'), 'gui mcp: initialize serverInfo sceneforge-gui');
+    check(init.result?.serverInfo?.name === 'kubriva-gui' && init.result?.instructions?.includes('kubriva_gui_open'), 'gui mcp: initialize serverInfo kubriva-gui');
     cli.notify('notifications/initialized');
     const tools = await cli.rpc('tools/list');
     const names = (tools.result?.tools || []).map(t => t.name);
-    check(names.length === 19 && names.includes('sceneforge_gui_open') && names.includes('sceneforge_gui_control') && names.includes('sceneforge_gui_state') && names.includes('sceneforge_gui_screenshot') && names.includes('sceneforge_gui_render') && names.includes('sceneforge_gui_works') && names.includes('sceneforge_render') && names.includes('sceneforge_list_works'), 'gui mcp: tools/list returns 13 shared + 6 GUI tools', names.join(','));
+    check(names.length === 19 && names.includes('kubriva_gui_open') && names.includes('kubriva_gui_control') && names.includes('kubriva_gui_state') && names.includes('kubriva_gui_screenshot') && names.includes('kubriva_gui_render') && names.includes('kubriva_gui_works') && names.includes('kubriva_render') && names.includes('kubriva_list_works'), 'gui mcp: tools/list returns 13 shared + 6 GUI tools', names.join(','));
 
-    let r = await cli.callTool('sceneforge_gui_state', {});
+    let r = await cli.callTool('kubriva_gui_state', {});
     let st = JSON.parse(cli.textOf(r));
     check(st.open === true && st.canvas?.width === 640 && st.canvas?.height === 420 && (st.clips || []).length === 4, 'gui mcp: default scene (pistol) open in 640x420 canvas');
     check(st.worksEnabled === false && st.worksViewOnly === true && st.worksDir === '' && st.work === null, 'gui mcp: without a works folder the GUI starts in view-only mode (worksEnabled:false, worksViewOnly:true)');
 
-    r = await cli.callTool('sceneforge_gui_open', { scene: 'examples/showcase.json' });
+    r = await cli.callTool('kubriva_gui_open', { scene: 'examples/showcase.json' });
     st = JSON.parse(cli.textOf(r));
-    check(st.open === true && st.label === 'showcase.json' && st.nodes === 14, 'gui mcp: sceneforge_gui_open by path');
+    check(st.open === true && st.label === 'showcase.json' && st.nodes === 14, 'gui mcp: kubriva_gui_open by path');
 
     const pistol = JSON.parse(fs.readFileSync(path.join(root, 'examples', 'pistol.json'), 'utf8'));
-    r = await cli.callTool('sceneforge_gui_open', { scene: pistol, clip: 'reload' });
+    r = await cli.callTool('kubriva_gui_open', { scene: pistol, clip: 'reload' });
     st = JSON.parse(cli.textOf(r));
-    check(st.open === true && st.mode === 'clip' && st.clip === 'reload' && st.playing === true && st.path === '', 'gui mcp: sceneforge_gui_open by JSON object + clip=reload');
+    check(st.open === true && st.mode === 'clip' && st.clip === 'reload' && st.playing === true && st.path === '', 'gui mcp: kubriva_gui_open by JSON object + clip=reload');
 
-    r = await cli.callTool('sceneforge_gui_control', { action: 'pause', time: 4.2, camera: { yaw: 30, pitch: 20, dist: 1.2, target: [0, 0.1, 0], fov: 30 } });
+    r = await cli.callTool('kubriva_gui_control', { action: 'pause', time: 4.2, camera: { yaw: 30, pitch: 20, dist: 1.2, target: [0, 0.1, 0], fov: 30 } });
     st = JSON.parse(cli.textOf(r));
     check(st.playing === false && Math.abs(st.time - 4.2) < 1e-6 && st.clip === 'reload', 'gui mcp: control pause + time=4.2');
     check(Math.abs(st.camera.yaw - 30) < 0.01 && Math.abs(st.camera.pitch - 20) < 0.01 && Math.abs(st.camera.dist - 1.2) < 0.01 && Math.abs(st.camera.target[1] - 0.1) < 1e-4 && Math.abs(st.camera.fov - 30) < 0.01, 'gui mcp: camera yaw/pitch/dist/target/fov applied');
 
-    r = await cli.callTool('sceneforge_gui_screenshot', { out: 'gui_live_shot.png' });
+    r = await cli.callTool('kubriva_gui_screenshot', { out: 'gui_live_shot.png' });
     let im = cli.imgsOf(r)[0];
     let ib = im ? Buffer.from(im.data, 'base64') : null;
-    check(!!im && im.mimeType === 'image/png' && ib && pngInfo(ib)?.width === 640 && pngInfo(ib)?.height === 420, 'gui mcp: sceneforge_gui_screenshot returns live GL framebuffer PNG 640x420');
+    check(!!im && im.mimeType === 'image/png' && ib && pngInfo(ib)?.width === 640 && pngInfo(ib)?.height === 420, 'gui mcp: kubriva_gui_screenshot returns live GL framebuffer PNG 640x420');
     check(fs.existsSync(path.join(root, 'gui_live_shot.png')) && fs.readFileSync(path.join(root, 'gui_live_shot.png')).equals(ib), 'gui mcp: screenshot saved to out (relative to root)');
     try { fs.unlinkSync(path.join(root, 'gui_live_shot.png')); } catch {}
 
-    r = await cli.callTool('sceneforge_gui_render', { width: 320, height: 240, ssaa: 1, out: 'gui_live_render.png' });
+    r = await cli.callTool('kubriva_gui_render', { width: 320, height: 240, ssaa: 1, out: 'gui_live_render.png' });
     im = cli.imgsOf(r)[0];
     ib = im ? Buffer.from(im.data, 'base64') : null;
-    check(!!im && pngInfo(ib)?.width === 320 && pngInfo(ib)?.height === 240 && cli.textOf(r).includes("Software render of the GUI scene: 'pistol' (clip 'reload', t=4.200s)"), 'gui mcp: sceneforge_gui_render software-renders current GUI view (clip reload, t=4.2)');
+    check(!!im && pngInfo(ib)?.width === 320 && pngInfo(ib)?.height === 240 && cli.textOf(r).includes("Software render of the GUI scene: 'pistol' (clip 'reload', t=4.200s)"), 'gui mcp: kubriva_gui_render software-renders current GUI view (clip reload, t=4.2)');
     check(fs.existsSync(path.join(root, 'gui_live_render.png')) && fs.readFileSync(path.join(root, 'gui_live_render.png')).equals(ib), 'gui mcp: gui_render saved to out');
     try { fs.unlinkSync(path.join(root, 'gui_live_render.png')); } catch {}
 
-    r = await cli.callTool('sceneforge_gui_control', { clip: 'inspect' });
+    r = await cli.callTool('kubriva_gui_control', { clip: 'inspect' });
     st = JSON.parse(cli.textOf(r));
     check(st.mode === 'clip' && st.clip === 'inspect' && st.playing === true, 'gui mcp: clip switch to inspect');
-    r = await cli.callTool('sceneforge_gui_control', { clip: 3 });
+    r = await cli.callTool('kubriva_gui_control', { clip: 3 });
     st = JSON.parse(cli.textOf(r));
     check(st.mode === 'clip' && st.clip === 'reload', 'gui mcp: clip by index 3 => reload');
-    r = await cli.callTool('sceneforge_gui_control', { clip: 'nope' });
+    r = await cli.callTool('kubriva_gui_control', { clip: 'nope' });
     st = JSON.parse(cli.textOf(r));
     check(!!st.warning && st.warning.includes('unknown clip'), 'gui mcp: unknown clip -> warning in state');
-    r = await cli.callTool('sceneforge_gui_control', { action: 'timeline', time: 2.0, playing: false, camera: { fit: true } });
+    r = await cli.callTool('kubriva_gui_control', { action: 'timeline', time: 2.0, playing: false, camera: { fit: true } });
     st = JSON.parse(cli.textOf(r));
     check(st.mode === 'timeline' && st.clip === null && st.playing === false && Math.abs(st.time - 2.0) < 1e-6 && st.camera.dist > 0.1, 'gui mcp: action=timeline + time=2.0 + playing=false + camera.fit');
-    r = await cli.callTool('sceneforge_gui_control', { action: 'step', step: 0.1 });
+    r = await cli.callTool('kubriva_gui_control', { action: 'step', step: 0.1 });
     st = JSON.parse(cli.textOf(r));
     check(st.playing === false && Math.abs(st.time - 2.1) < 1e-6, 'gui mcp: action=step +0.1 => time 2.1');
-    r = await cli.callTool('sceneforge_gui_control', { action: 'restart' });
+    r = await cli.callTool('kubriva_gui_control', { action: 'restart' });
     st = JSON.parse(cli.textOf(r));
     check(st.playing === true && st.time === 0, 'gui mcp: action=restart => time 0, playing');
 
-    r = await cli.callTool('sceneforge_gui_open', { scene: '{"version":1,"name":"tiny","nodes":[{"id":"c","mesh":"box"}]}' });
+    r = await cli.callTool('kubriva_gui_open', { scene: '{"version":1,"name":"tiny","nodes":[{"id":"c","mesh":"box"}]}' });
     st = JSON.parse(cli.textOf(r));
-    check(st.open === true && st.label === 'tiny' && st.nodes === 1, 'gui mcp: sceneforge_gui_open from JSON string');
-    r = await cli.callTool('sceneforge_gui_open', { scene: 'no_such_file.json' });
+    check(st.open === true && st.label === 'tiny' && st.nodes === 1, 'gui mcp: kubriva_gui_open from JSON string');
+    r = await cli.callTool('kubriva_gui_open', { scene: 'no_such_file.json' });
     check(r.isError === true && cli.textOf(r).includes('no_such_file.json'), 'gui mcp: gui_open missing file -> isError');
 
-    r = await cli.callTool('sceneforge_validate', { scene: pistol });
-    check(!r.isError && cli.textOf(r).startsWith('OK: valid scene'), 'gui mcp: shared tool sceneforge_validate works inside GUI host');
-    r = await cli.callTool('sceneforge_render', { scene: pistol, time: 0.35, width: 128, height: 96, ssaa: 1 });
-    check(!r.isError && cli.imgsOf(r).length === 1 && pngInfo(Buffer.from(cli.imgsOf(r)[0].data, 'base64'))?.width === 128, 'gui mcp: shared tool sceneforge_render works inside GUI host');
+    r = await cli.callTool('kubriva_validate', { scene: pistol });
+    check(!r.isError && cli.textOf(r).startsWith('OK: valid scene'), 'gui mcp: shared tool kubriva_validate works inside GUI host');
+    r = await cli.callTool('kubriva_render', { scene: pistol, time: 0.35, width: 128, height: 96, ssaa: 1 });
+    check(!r.isError && cli.imgsOf(r).length === 1 && pngInfo(Buffer.from(cli.imgsOf(r)[0].data, 'base64'))?.width === 128, 'gui mcp: shared tool kubriva_render works inside GUI host');
     r = await cli.rpc('tools/call', { name: 'no_such_tool', arguments: {} });
     check(r.error?.code === -32602, 'gui mcp: unknown tool -> -32602');
   } catch (e) {
@@ -1142,12 +1142,12 @@ section('AI works library (works folder, one file per work, MCP/CLI work tools, 
   const wp = path.join(wcli, 'pistol-work.sfwork.json');
   // --- CLI: save a scene/animation as one self-contained work file
   const s1 = run(['work', 'save', 'examples/pistol.json', '--works', wcli, '--title', 'Pistol Work']);
-  check(s1.status === 0 && s1.stdout.includes("Saved work 'Pistol Work'") && s1.stdout.includes('id: pistol-work') && s1.stdout.includes('uri: sceneforge://works/pistol-work'), 'work save: prints id/file/uri', s1.stderr || s1.stdout);
-  check(fs.existsSync(wp) && fs.readdirSync(wcli).sort().join(',') === ['pistol-work.sfwork.json', 'sceneforge-mcp.json'].sort().join(','), 'work save: one <id>.sfwork.json file in the works folder (folder is created on demand) + universal sceneforge-mcp.json', fs.readdirSync(wcli).join(','));
+  check(s1.status === 0 && s1.stdout.includes("Saved work 'Pistol Work'") && s1.stdout.includes('id: pistol-work') && s1.stdout.includes('uri: kubriva://works/pistol-work'), 'work save: prints id/file/uri', s1.stderr || s1.stdout);
+  check(fs.existsSync(wp) && fs.readdirSync(wcli).sort().join(',') === ['pistol-work.sfwork.json', 'kubriva-mcp.json'].sort().join(','), 'work save: one <id>.sfwork.json file in the works folder (folder is created on demand) + universal kubriva-mcp.json', fs.readdirSync(wcli).join(','));
   let wenv = null; try { wenv = JSON.parse(fs.readFileSync(wp, 'utf8')); } catch {}
   const wprev = wenv?.preview ? Buffer.from(wenv.preview, 'base64') : null;
   const wprevInfo = wprev ? pngInfo(wprev) : null;
-  check(!!wenv && wenv.format === 'sceneforge.work' && wenv.version === 1 && wenv.id === 'pistol-work' && wenv.title === 'Pistol Work' && wenv.kind === 'animation' && wenv.source === 'json' && wenv.nodes === 77 && wenv.clips === 4 && Math.abs(wenv.duration - 13.05) < 0.05 && !!wenv.scene && wenv.scene.name === 'pistol' && wenv.scene.nodes?.length === 6 && Object.keys(wenv.scene.animations?.clips || {}).length === 4 && wenv.scene.animations?.timeline?.length === 6, 'work file: self-contained envelope (format/id/title/kind/source/counts + original scene JSON)', JSON.stringify(Object.keys(wenv || {})));
+  check(!!wenv && wenv.format === 'kubriva.work' && wenv.version === 1 && wenv.id === 'pistol-work' && wenv.title === 'Pistol Work' && wenv.kind === 'animation' && wenv.source === 'json' && wenv.nodes === 77 && wenv.clips === 4 && Math.abs(wenv.duration - 13.05) < 0.05 && !!wenv.scene && wenv.scene.name === 'pistol' && wenv.scene.nodes?.length === 6 && Object.keys(wenv.scene.animations?.clips || {}).length === 4 && wenv.scene.animations?.timeline?.length === 6, 'work file: self-contained envelope (format/id/title/kind/source/counts + original scene JSON)', JSON.stringify(Object.keys(wenv || {})));
   check(!!wprevInfo && wprevInfo.width === 160 && wprevInfo.height >= 60 && wprevInfo.height <= 160, 'work file: embedded base64 PNG preview', JSON.stringify(wprevInfo));
   const wscene = path.join(tmp, 'work_roundtrip.json');
   fs.writeFileSync(wscene, JSON.stringify(wenv.scene));
@@ -1158,18 +1158,18 @@ section('AI works library (works folder, one file per work, MCP/CLI work tools, 
   fs.writeFileSync(wp, JSON.stringify(wenv));
   const s2 = run(['work', 'save', 'examples/pistol.json', '--works', wcli, '--title', 'Pistol Work', '--kind', 'scene']);
   let wenv2 = null; try { wenv2 = JSON.parse(fs.readFileSync(wp, 'utf8')); } catch {}
-  check(s2.status === 0 && s2.stdout.includes("Updated work 'Pistol Work'") && fs.readdirSync(wcli).filter(f => f.endsWith('.sfwork.json')).length === 1 && fs.readdirSync(wcli).sort().join(',') === ['pistol-work.sfwork.json', 'sceneforge-mcp.json'].sort().join(',') && !!wenv2 && wenv2.created === '2020-01-01T00:00:00Z' && wenv2.updated !== '2020-01-01T00:00:00Z' && wenv2.kind === 'scene' && wenv2.source === 'json', 'work save: same title updates in place (keeps created, updates updated, explicit kind)');
+  check(s2.status === 0 && s2.stdout.includes("Updated work 'Pistol Work'") && fs.readdirSync(wcli).filter(f => f.endsWith('.sfwork.json')).length === 1 && fs.readdirSync(wcli).sort().join(',') === ['pistol-work.sfwork.json', 'kubriva-mcp.json'].sort().join(',') && !!wenv2 && wenv2.created === '2020-01-01T00:00:00Z' && wenv2.updated !== '2020-01-01T00:00:00Z' && wenv2.kind === 'scene' && wenv2.source === 'json', 'work save: same title updates in place (keeps created, updates updated, explicit kind)');
   // list / show / delete
   const l1 = run(['work', 'list', '--works', wcli, '--json']);
   let lj = null; try { lj = JSON.parse(l1.stdout); } catch {}
-  check(l1.status === 0 && lj?.count === 1 && lj.worksDir === wcli && lj.works?.[0]?.id === 'pistol-work' && lj.works[0].uri === 'sceneforge://works/pistol-work' && lj.works[0].kind === 'scene' && lj.works[0].hasPreview === true && lj.works[0].nodes === 77, 'work list --json: metadata + MCP uri', l1.stderr || l1.stdout.slice(0, 160));
+  check(l1.status === 0 && lj?.count === 1 && lj.worksDir === wcli && lj.works?.[0]?.id === 'pistol-work' && lj.works[0].uri === 'kubriva://works/pistol-work' && lj.works[0].kind === 'scene' && lj.works[0].hasPreview === true && lj.works[0].nodes === 77, 'work list --json: metadata + MCP uri', l1.stderr || l1.stdout.slice(0, 160));
   const l1t = run(['work', 'list', '--works', wcli]);
   check(l1t.status === 0 && l1t.stdout.includes('Works folder:') && l1t.stdout.includes('pistol-work') && l1t.stdout.includes('Pistol Work'), 'work list: human-readable table');
   const sh1 = run(['work', 'show', 'Pistol Work', '--works', wcli]);
   let shj = null; try { shj = JSON.parse(sh1.stdout); } catch {}
-  check(sh1.status === 0 && shj?.format === 'sceneforge.work' && shj.scene?.name === 'pistol' && shj.scene?.nodes?.length === 6, 'work show <title> returns the work JSON envelope');
+  check(sh1.status === 0 && shj?.format === 'kubriva.work' && shj.scene?.name === 'pistol' && shj.scene?.nodes?.length === 6, 'work show <title> returns the work JSON envelope');
   const d1 = run(['work', 'delete', 'pistol-work', '--works', wcli]);
-  check(d1.status === 0 && d1.stdout.includes("Deleted work 'Pistol Work'") && !fs.existsSync(wp) && fs.readdirSync(wcli).sort().join(',') === 'sceneforge-mcp.json', 'work delete: removes the work file from the folder (MCP config stays)', fs.readdirSync(wcli).join(','));
+  check(d1.status === 0 && d1.stdout.includes("Deleted work 'Pistol Work'") && !fs.existsSync(wp) && fs.readdirSync(wcli).sort().join(',') === 'kubriva-mcp.json', 'work delete: removes the work file from the folder (MCP config stays)', fs.readdirSync(wcli).join(','));
   const dmiss = run(['work', 'delete', 'pistol-work', '--works', wcli]);
   check(dmiss.status === 1 && /work not found/.test(dmiss.stderr), 'work delete: missing work -> exit 1');
   // invalid scene -> validation error, nothing written
@@ -1190,47 +1190,47 @@ section('AI works library (works folder, one file per work, MCP/CLI work tools, 
   check(sn.status === 1 && /no works folder/.test(sn.stderr), 'work list: no works folder selected -> exit 1 with hint');
 
   // --- universal MCP config in the works folder: one file for all AI clients ("mcpServers" + "mcp")
-  const wcfg = path.join(wcli, 'sceneforge-mcp.json');
-  const cExe = path.join(root, 'build', 'sceneforge-mcp.exe');
+  const wcfg = path.join(wcli, 'kubriva-mcp.json');
+  const cExe = path.join(root, 'build', 'kubriva-mcp.exe');
   const cArgs = ['--root', root, '--works', wcli];
   let cj = null; try { cj = JSON.parse(fs.readFileSync(wcfg, 'utf8')); } catch {}
-  check(!!cj && cj.format === 'sceneforge.mcp' && cj.version === 1 && cj.worksDir === wcli && cj.root === root && cj.mcpServers?.sceneforge?.command === cExe && JSON.stringify(cj.mcpServers.sceneforge.args) === JSON.stringify(cArgs) && cj.mcp?.sceneforge?.type === 'local' && JSON.stringify(cj.mcp.sceneforge.command) === JSON.stringify([cExe, ...cArgs]) && cj.mcp.sceneforge.enabled === true, 'universal MCP config: sceneforge-mcp.json has mcpServers (mcp-client/Claude/Cursor) and mcp (OpenCode) with --root/--works', JSON.stringify(cj && { s: cj.mcpServers, m: cj.mcp }));
+  check(!!cj && cj.format === 'kubriva.mcp' && cj.version === 1 && cj.worksDir === wcli && cj.root === root && cj.mcpServers?.kubriva?.command === cExe && JSON.stringify(cj.mcpServers.kubriva.args) === JSON.stringify(cArgs) && cj.mcp?.kubriva?.type === 'local' && JSON.stringify(cj.mcp.kubriva.command) === JSON.stringify([cExe, ...cArgs]) && cj.mcp.kubriva.enabled === true, 'universal MCP config: kubriva-mcp.json has mcpServers (mcp-client/Claude/Cursor) and mcp (OpenCode) with --root/--works', JSON.stringify(cj && { s: cj.mcpServers, m: cj.mcp }));
   const cfgList = runExe(exeMcpClient, ['--config', wcfg, '--list']);
   const cfgListTxt = cfgList.stdout.replace(/\r/g, '');
-  check(cfgList.status === 0 && /^sceneforge\s+stdio\s+.*sceneforge-mcp\.exe --root/m.test(cfgListTxt) && cfgListTxt.includes('--works ' + wcli), 'universal MCP config: mcp-client --list reads sceneforge-mcp.json as a stdio server with --root/--works', cfgList.stderr.trim() + ' ' + cfgListTxt.slice(0, 160));
+  check(cfgList.status === 0 && /^kubriva\s+stdio\s+.*kubriva-mcp\.exe --root/m.test(cfgListTxt) && cfgListTxt.includes('--works ' + wcli), 'universal MCP config: mcp-client --list reads kubriva-mcp.json as a stdio server with --root/--works', cfgList.stderr.trim() + ' ' + cfgListTxt.slice(0, 160));
   const cfgChk = runExe(exeMcpClient, ['--config', wcfg, '--check']);
-  check(cfgChk.status === 0 && /OK: 1 server\(s\)/.test(cfgChk.stdout), 'universal MCP config: mcp-client --check accepts sceneforge-mcp.json', cfgChk.stderr.trim());
-  const cfgTools = runExe(exeMcpClient, ['--config', wcfg, '--tools', 'sceneforge', '--json']);
+  check(cfgChk.status === 0 && /OK: 1 server\(s\)/.test(cfgChk.stdout), 'universal MCP config: mcp-client --check accepts kubriva-mcp.json', cfgChk.stderr.trim());
+  const cfgTools = runExe(exeMcpClient, ['--config', wcfg, '--tools', 'kubriva', '--json']);
   let cfgTj = null; try { cfgTj = JSON.parse(cfgTools.stdout); } catch {}
-  check(cfgTools.status === 0 && cfgTj?.tools?.length === 13 && cfgTj.tools.some(t => t.name === 'sceneforge_list_works'), 'universal MCP config: mcp-client launches sceneforge-mcp.exe from sceneforge-mcp.json and lists 13 tools', cfgTools.stderr.trim() + ' ' + cfgTools.stdout.slice(0, 120));
-  // CLI: sceneforge work mcp (creates the folder on demand, writes/refreshes the config in place)
+  check(cfgTools.status === 0 && cfgTj?.tools?.length === 13 && cfgTj.tools.some(t => t.name === 'kubriva_list_works'), 'universal MCP config: mcp-client launches kubriva-mcp.exe from kubriva-mcp.json and lists 13 tools', cfgTools.stderr.trim() + ' ' + cfgTools.stdout.slice(0, 120));
+  // CLI: kubriva work mcp (creates the folder on demand, writes/refreshes the config in place)
   const wmcpCfg = path.join(tmp, 'works_mcp_cmd');
   const sMcp = run(['work', 'mcp', '--works', wmcpCfg, '--json']);
   let smj = null; try { smj = JSON.parse(sMcp.stdout); } catch {}
-  const smPath = path.join(wmcpCfg, 'sceneforge-mcp.json');
-  check(sMcp.status === 0 && smj?.worksDir === wmcpCfg && smj?.mcpConfig === smPath && fs.existsSync(smPath), 'work mcp --json: creates the folder on demand, writes sceneforge-mcp.json and prints its path', sMcp.stderr || sMcp.stdout.slice(0, 160));
+  const smPath = path.join(wmcpCfg, 'kubriva-mcp.json');
+  check(sMcp.status === 0 && smj?.worksDir === wmcpCfg && smj?.mcpConfig === smPath && fs.existsSync(smPath), 'work mcp --json: creates the folder on demand, writes kubriva-mcp.json and prints its path', sMcp.stderr || sMcp.stdout.slice(0, 160));
   const sMcpT = run(['work', 'mcp', '--works', wmcpCfg]);
   check(sMcpT.status === 0 && sMcpT.stdout.includes(smPath) && sMcpT.stdout.includes('mcpServers') && sMcpT.stdout.includes('OpenCode') && fs.readdirSync(wmcpCfg).length === 1, 'work mcp: human-readable output, re-run updates the same file in place', sMcpT.stderr || sMcpT.stdout.slice(0, 160));
   const lMcp = run(['work', 'list', '--works', wmcpCfg, '--json']);
   let lmj = null; try { lmj = JSON.parse(lMcp.stdout); } catch {}
   check(lMcp.status === 0 && lmj?.mcpConfig === smPath && lmj.count === 0, 'work list --json: reports mcpConfig of the universal MCP config in the works folder');
-  // a foreign sceneforge-mcp.json (no "format": "sceneforge.mcp" marker) is never overwritten
+  // a foreign kubriva-mcp.json (no "format": "kubriva.mcp" marker) is never overwritten
   const wForeign = path.join(tmp, 'works_foreign_cfg');
   fs.mkdirSync(wForeign, { recursive: true });
   const foreignCfg = JSON.stringify({ mcpServers: { mine: { command: 'other.exe', args: [] } } }, null, 2);
-  fs.writeFileSync(path.join(wForeign, 'sceneforge-mcp.json'), foreignCfg);
+  fs.writeFileSync(path.join(wForeign, 'kubriva-mcp.json'), foreignCfg);
   const f1 = run(['work', 'mcp', '--works', wForeign, '--json']);
   let f1j = null; try { f1j = JSON.parse(f1.stdout); } catch {}
-  const fAlt = path.join(wForeign, 'sceneforge-mcp-1.json');
-  check(f1.status === 0 && f1j?.mcpConfig === fAlt && fs.existsSync(fAlt) && fs.readFileSync(path.join(wForeign, 'sceneforge-mcp.json'), 'utf8') === foreignCfg, 'universal MCP config: a foreign sceneforge-mcp.json is never overwritten (alternative sceneforge-mcp-1.json is used)', f1.stderr || f1.stdout.slice(0, 160));
+  const fAlt = path.join(wForeign, 'kubriva-mcp-1.json');
+  check(f1.status === 0 && f1j?.mcpConfig === fAlt && fs.existsSync(fAlt) && fs.readFileSync(path.join(wForeign, 'kubriva-mcp.json'), 'utf8') === foreignCfg, 'universal MCP config: a foreign kubriva-mcp.json is never overwritten (alternative kubriva-mcp-1.json is used)', f1.stderr || f1.stdout.slice(0, 160));
   const f2 = run(['work', 'mcp', '--works', wForeign, '--json']);
   let f2j = null; try { f2j = JSON.parse(f2.stdout); } catch {}
-  check(f2.status === 0 && f2j?.mcpConfig === fAlt && fs.readdirSync(wForeign).sort().join(',') === 'sceneforge-mcp-1.json,sceneforge-mcp.json' && fs.readFileSync(path.join(wForeign, 'sceneforge-mcp.json'), 'utf8') === foreignCfg, 'universal MCP config: re-run updates its own alt config in place, foreign file untouched', fs.readdirSync(wForeign).join(','));
+  check(f2.status === 0 && f2j?.mcpConfig === fAlt && fs.readdirSync(wForeign).sort().join(',') === 'kubriva-mcp-1.json,kubriva-mcp.json' && fs.readFileSync(path.join(wForeign, 'kubriva-mcp.json'), 'utf8') === foreignCfg, 'universal MCP config: re-run updates its own alt config in place, foreign file untouched', fs.readdirSync(wForeign).join(','));
 
-  // --- headless MCP: sceneforge_save_work / list_works / load_work / delete_work + resources
+  // --- headless MCP: kubriva_save_work / list_works / load_work / delete_work + resources
   const wmcp = path.join(tmp, 'works_mcp');
   fs.mkdirSync(wmcp, { recursive: true });
-  // foreign/unrelated files in the same folder must be ignored (only SceneForge works are listed)
+  // foreign/unrelated files in the same folder must be ignored (only Kubriva works are listed)
   fs.writeFileSync(path.join(wmcp, 'notes.txt'), 'not a work');
   fs.writeFileSync(path.join(wmcp, 'other.json'), JSON.stringify({ hello: 'world' }));
   fs.writeFileSync(path.join(wmcp, 'alien.sfwork.json'), JSON.stringify({ format: 'someone.else', version: 1, id: 'alien', nodes: [] }));
@@ -1243,97 +1243,97 @@ section('AI works library (works folder, one file per work, MCP/CLI work tools, 
     const simple = JSON.parse(fs.readFileSync(path.join(root, 'examples', 'basic.json'), 'utf8'));
     let rl = await mcp.rpc('resources/list');
     let uris = (rl.result?.resources || []).map(x => x.uri);
-    check(uris.length === 3 && uris.includes('sceneforge://works') && uris.includes('sceneforge://guide') && uris.includes('sceneforge://schema'), 'works mcp: resources/list adds sceneforge://works when a folder is set (foreign files ignored)', uris.join(','));
-    let r = await mcp.callTool('sceneforge_list_works', {});
+    check(uris.length === 3 && uris.includes('kubriva://works') && uris.includes('kubriva://guide') && uris.includes('kubriva://schema'), 'works mcp: resources/list adds kubriva://works when a folder is set (foreign files ignored)', uris.join(','));
+    let r = await mcp.callTool('kubriva_list_works', {});
     let lw = null; try { lw = JSON.parse(mcp.textOf(r)); } catch {}
-    check(!r.isError && lw?.count === 0 && lw.worksDir === wmcp && Array.isArray(lw.works) && lw.mcpConfig === path.join(wmcp, 'sceneforge-mcp.json') && fs.existsSync(lw.mcpConfig), 'works mcp: list_works ignores foreign/broken files in the folder and reports the universal mcpConfig', mcp.textOf(r).slice(0, 200));
+    check(!r.isError && lw?.count === 0 && lw.worksDir === wmcp && Array.isArray(lw.works) && lw.mcpConfig === path.join(wmcp, 'kubriva-mcp.json') && fs.existsSync(lw.mcpConfig), 'works mcp: list_works ignores foreign/broken files in the folder and reports the universal mcpConfig', mcp.textOf(r).slice(0, 200));
     // invalid scene -> isError, nothing written
-    r = await mcp.callTool('sceneforge_save_work', { scene: { version: 1, nodes: [{ id: 'a', mesh: { type: 'boks' } }, { id: 'a', mesh: 'box' }] }, title: 'Bad' });
+    r = await mcp.callTool('kubriva_save_work', { scene: { version: 1, nodes: [{ id: 'a', mesh: { type: 'boks' } }, { id: 'a', mesh: 'box' }] }, title: 'Bad' });
     check(r.isError === true && mcp.textOf(r).includes('scene validation failed') && !fs.existsSync(path.join(wmcp, 'bad.sfwork.json')), 'works mcp: save_work validates the scene and writes nothing on errors');
     // save from a JSON object (pistol = animation) -> one file, source mcp, embedded preview
-    r = await mcp.callTool('sceneforge_save_work', { scene: pistol, title: 'MCP Pistol' });
+    r = await mcp.callTool('kubriva_save_work', { scene: pistol, title: 'MCP Pistol' });
     const mp = path.join(wmcp, 'mcp-pistol.sfwork.json');
     let menv = null; try { menv = JSON.parse(fs.readFileSync(mp, 'utf8')); } catch {}
     const mprev = menv?.preview ? pngInfo(Buffer.from(menv.preview, 'base64')) : null;
-    check(!r.isError && mcp.textOf(r).includes("Saved work 'MCP Pistol'") && mcp.textOf(r).includes('id: mcp-pistol') && mcp.textOf(r).includes('uri: sceneforge://works/mcp-pistol') && mcp.textOf(r).includes('file: ' + mp), 'works mcp: save_work returns id/file/uri', mcp.textOf(r).slice(0, 200));
+    check(!r.isError && mcp.textOf(r).includes("Saved work 'MCP Pistol'") && mcp.textOf(r).includes('id: mcp-pistol') && mcp.textOf(r).includes('uri: kubriva://works/mcp-pistol') && mcp.textOf(r).includes('file: ' + mp), 'works mcp: save_work returns id/file/uri', mcp.textOf(r).slice(0, 200));
     const savImgs = mcp.imgsOf(r);
     const savPrev = savImgs[0] ? pngInfo(Buffer.from(savImgs[0].data, 'base64')) : null;
     check(!r.isError && savImgs.length === 1 && savImgs[0].mimeType === 'image/png' && !!savPrev && savPrev.width === 160 && Buffer.from(savImgs[0].data, 'base64').equals(Buffer.from(menv.preview, 'base64')), 'works mcp: save_work returns the embedded preview as a PNG image (AI sees what it saved)', JSON.stringify(savPrev));
-    check(!!menv && menv.format === 'sceneforge.work' && menv.source === 'mcp' && menv.kind === 'animation' && menv.nodes === 77 && menv.clips === 4 && menv.scene?.name === 'pistol' && menv.scene?.nodes?.length === 6 && !!mprev && mprev.width === 160, 'works mcp: saved work file has format/source=mcp/kind=animation/embedded preview/scene', JSON.stringify(mprev));
+    check(!!menv && menv.format === 'kubriva.work' && menv.source === 'mcp' && menv.kind === 'animation' && menv.nodes === 77 && menv.clips === 4 && menv.scene?.name === 'pistol' && menv.scene?.nodes?.length === 6 && !!mprev && mprev.width === 160, 'works mcp: saved work file has format/source=mcp/kind=animation/embedded preview/scene', JSON.stringify(mprev));
     // save from a JSON object (scene without clips -> kind=scene), from a .json path and from a JSON string
-    r = await mcp.callTool('sceneforge_save_work', { scene: simple, title: 'MCP Simple' });
+    r = await mcp.callTool('kubriva_save_work', { scene: simple, title: 'MCP Simple' });
     const msp = path.join(wmcp, 'mcp-simple.sfwork.json');
     check(!r.isError && fs.existsSync(msp) && JSON.parse(fs.readFileSync(msp, 'utf8')).kind === 'scene', 'works mcp: save_work auto kind=scene for a scene without clips');
-    r = await mcp.callTool('sceneforge_save_work', { scene: 'examples/product.json', title: 'MCP Product', id: 'prod-custom' });
+    r = await mcp.callTool('kubriva_save_work', { scene: 'examples/product.json', title: 'MCP Product', id: 'prod-custom' });
     check(!r.isError && fs.existsSync(path.join(wmcp, 'prod-custom.sfwork.json')) && mcp.textOf(r).includes('id: prod-custom'), 'works mcp: save_work accepts a .json path relative to --root and an explicit id');
-    r = await mcp.callTool('sceneforge_save_work', { scene: JSON.stringify({ version: 1, name: 'tiny', nodes: [{ id: 'c', mesh: 'box' }] }), title: 'MCP Tiny', preview: false });
+    r = await mcp.callTool('kubriva_save_work', { scene: JSON.stringify({ version: 1, name: 'tiny', nodes: [{ id: 'c', mesh: 'box' }] }), title: 'MCP Tiny', preview: false });
     const mtp = path.join(wmcp, 'mcp-tiny.sfwork.json');
     const mtj = fs.existsSync(mtp) ? JSON.parse(fs.readFileSync(mtp, 'utf8')) : null;
     check(!r.isError && !!mtj && mtj.title === 'MCP Tiny' && mtj.clips === 0 && !mtj.preview, 'works mcp: save_work accepts a JSON string and preview:false (no embedded thumbnail)');
     // re-save the same title -> updated in place, single file, created preserved
     menv.created = '2020-02-02T00:00:00Z';
     fs.writeFileSync(mp, JSON.stringify(menv));
-    r = await mcp.callTool('sceneforge_save_work', { scene: pistol, title: 'MCP Pistol' });
+    r = await mcp.callTool('kubriva_save_work', { scene: pistol, title: 'MCP Pistol' });
     let menv2 = null; try { menv2 = JSON.parse(fs.readFileSync(mp, 'utf8')); } catch {}
-    check(!r.isError && mcp.textOf(r).includes("Updated work 'MCP Pistol'") && !!menv2 && menv2.created === '2020-02-02T00:00:00Z' && menv2.updated !== menv2.created && fs.existsSync(mp) && fs.readdirSync(wmcp).sort().join(',') === ['alien.sfwork.json', 'broken.sfwork.json', 'mcp-pistol.sfwork.json', 'mcp-simple.sfwork.json', 'mcp-tiny.sfwork.json', 'notes.txt', 'other.json', 'prod-custom.sfwork.json', 'sceneforge-mcp.json'].sort().join(','), 'works mcp: save_work with the same title updates the work in place (keeps created, no duplicate file)', (r.stderr || '') + mcp.textOf(r).slice(0, 120));
+    check(!r.isError && mcp.textOf(r).includes("Updated work 'MCP Pistol'") && !!menv2 && menv2.created === '2020-02-02T00:00:00Z' && menv2.updated !== menv2.created && fs.existsSync(mp) && fs.readdirSync(wmcp).sort().join(',') === ['alien.sfwork.json', 'broken.sfwork.json', 'mcp-pistol.sfwork.json', 'mcp-simple.sfwork.json', 'mcp-tiny.sfwork.json', 'notes.txt', 'other.json', 'prod-custom.sfwork.json', 'kubriva-mcp.json'].sort().join(','), 'works mcp: save_work with the same title updates the work in place (keeps created, no duplicate file)', (r.stderr || '') + mcp.textOf(r).slice(0, 120));
     // list_works: only our 4 works (foreign files ignored)
-    r = await mcp.callTool('sceneforge_list_works', {});
+    r = await mcp.callTool('kubriva_list_works', {});
     let lj2 = null; try { lj2 = JSON.parse(mcp.textOf(r)); } catch {}
-    check(!r.isError && lj2?.count === 4 && lj2.works.every(x => x.id !== 'alien' && x.uri === 'sceneforge://works/' + x.id) && lj2.works.some(x => x.id === 'mcp-pistol' && x.source === 'mcp' && x.kind === 'animation' && x.hasPreview === true) && lj2.works.some(x => x.id === 'mcp-tiny' && x.hasPreview === false), 'works mcp: list_works returns only SceneForge works with metadata + uris', JSON.stringify(lj2?.works?.map(x => x.id)));
+    check(!r.isError && lj2?.count === 4 && lj2.works.every(x => x.id !== 'alien' && x.uri === 'kubriva://works/' + x.id) && lj2.works.some(x => x.id === 'mcp-pistol' && x.source === 'mcp' && x.kind === 'animation' && x.hasPreview === true) && lj2.works.some(x => x.id === 'mcp-tiny' && x.hasPreview === false), 'works mcp: list_works returns only Kubriva works with metadata + uris', JSON.stringify(lj2?.works?.map(x => x.id)));
     check(!!lj2 && lj2.works.every((x, i, a) => i === 0 || a[i - 1].updated >= x.updated) && lj2.works[0].id === 'mcp-pistol', 'works mcp: list_works is sorted by updated (newest first)', JSON.stringify(lj2?.works?.map(x => x.updated)));
-    // resources: sceneforge://works + one per work
+    // resources: kubriva://works + one per work
     rl = await mcp.rpc('resources/list');
     uris = (rl.result?.resources || []).map(x => x.uri);
-    check(uris.length === 7 && uris.includes('sceneforge://works') && uris.includes('sceneforge://works/mcp-pistol') && uris.includes('sceneforge://works/prod-custom') && !uris.some(u => u.includes('alien')), 'works mcp: resources/list exposes sceneforge://works + sceneforge://works/<id>', uris.join(','));
-    let rr = await mcp.rpc('resources/read', { uri: 'sceneforge://works' });
+    check(uris.length === 7 && uris.includes('kubriva://works') && uris.includes('kubriva://works/mcp-pistol') && uris.includes('kubriva://works/prod-custom') && !uris.some(u => u.includes('alien')), 'works mcp: resources/list exposes kubriva://works + kubriva://works/<id>', uris.join(','));
+    let rr = await mcp.rpc('resources/read', { uri: 'kubriva://works' });
     let wr = null; try { wr = JSON.parse(rr.result?.contents?.[0]?.text || ''); } catch {}
-    check(!!wr && wr.count === 4 && wr.worksDir === wmcp && rr.result?.contents?.[0]?.mimeType === 'application/json', 'works mcp: resources/read sceneforge://works returns the JSON list');
-    rr = await mcp.rpc('resources/read', { uri: 'sceneforge://works/mcp-pistol' });
+    check(!!wr && wr.count === 4 && wr.worksDir === wmcp && rr.result?.contents?.[0]?.mimeType === 'application/json', 'works mcp: resources/read kubriva://works returns the JSON list');
+    rr = await mcp.rpc('resources/read', { uri: 'kubriva://works/mcp-pistol' });
     let we = null; try { we = JSON.parse(rr.result?.contents?.[0]?.text || ''); } catch {}
-    check(!!we && we.format === 'sceneforge.work' && we.id === 'mcp-pistol' && we.scene?.name === 'pistol' && we.scene?.nodes?.length === 6, 'works mcp: resources/read sceneforge://works/<id> returns the work envelope');
+    check(!!we && we.format === 'kubriva.work' && we.id === 'mcp-pistol' && we.scene?.name === 'pistol' && we.scene?.nodes?.length === 6, 'works mcp: resources/read kubriva://works/<id> returns the work envelope');
     // load_work by id, title, file name
-    r = await mcp.callTool('sceneforge_load_work', { work: 'mcp-pistol' });
+    r = await mcp.callTool('kubriva_load_work', { work: 'mcp-pistol' });
     let le = null; try { le = JSON.parse(mcp.textOf(r)); } catch {}
     check(!r.isError && le?.id === 'mcp-pistol' && le.nodes === 77 && le.scene?.name === 'pistol' && le.scene?.nodes?.length === 6 && le.preview?.length > 100, 'works mcp: load_work by id returns the full work JSON');
     const loadImgs = mcp.imgsOf(r);
     const loadPrev = loadImgs[0] ? pngInfo(Buffer.from(loadImgs[0].data, 'base64')) : null;
     check(!r.isError && loadImgs.length === 1 && loadImgs[0].mimeType === 'image/png' && !!loadPrev && loadPrev.width === 160 && Buffer.from(loadImgs[0].data, 'base64').equals(Buffer.from(le.preview, 'base64')), 'works mcp: load_work also returns the embedded preview PNG image', JSON.stringify(loadPrev));
-    r = await mcp.callTool('sceneforge_load_work', { work: 'MCP Simple' });
+    r = await mcp.callTool('kubriva_load_work', { work: 'MCP Simple' });
     let le2 = null; try { le2 = JSON.parse(mcp.textOf(r)); } catch {}
     check(!r.isError && le2?.id === 'mcp-simple', 'works mcp: load_work by title');
-    r = await mcp.callTool('sceneforge_load_work', { work: 'prod-custom.sfwork.json' });
+    r = await mcp.callTool('kubriva_load_work', { work: 'prod-custom.sfwork.json' });
     check(!r.isError && mcp.textOf(r).includes('"id": "prod-custom"'), 'works mcp: load_work by file name');
-    r = await mcp.callTool('sceneforge_load_work', { work: 'nosuch' });
+    r = await mcp.callTool('kubriva_load_work', { work: 'nosuch' });
     check(r.isError === true && /work not found/.test(mcp.textOf(r)), 'works mcp: load_work unknown -> isError');
     // view_work: render any saved work (by id/title/clip) into PNG image(s) so the AI can see what it made
-    r = await mcp.callTool('sceneforge_view_work', { work: 'mcp-pistol', time: 0.5, width: 192, height: 128, ssaa: 1 });
+    r = await mcp.callTool('kubriva_view_work', { work: 'mcp-pistol', time: 0.5, width: 192, height: 128, ssaa: 1 });
     const vw1 = mcp.imgsOf(r);
     const vw1i = vw1[0] ? pngInfo(Buffer.from(vw1[0].data, 'base64')) : null;
     check(!r.isError && vw1.length === 1 && vw1[0].mimeType === 'image/png' && vw1i?.width === 192 && vw1i?.height === 128 && mcp.textOf(r).includes("Work 'MCP Pistol'") && mcp.textOf(r).includes('clips: 4'), 'works mcp: view_work renders a saved work (by id) into a PNG image', mcp.textOf(r).slice(0, 200));
     const vOutDir = path.join(tmp, 'view_out');
-    r = await mcp.callTool('sceneforge_view_work', { work: 'MCP Pistol', times: [0, 0.6], width: 128, height: 96, ssaa: 1, outDir: vOutDir, prefix: 'vw' });
+    r = await mcp.callTool('kubriva_view_work', { work: 'MCP Pistol', times: [0, 0.6], width: 128, height: 96, ssaa: 1, outDir: vOutDir, prefix: 'vw' });
     const vw2 = mcp.imgsOf(r);
     const vw2a = vw2[0] ? Buffer.from(vw2[0].data, 'base64') : null, vw2b = vw2[1] ? Buffer.from(vw2[1].data, 'base64') : null;
     check(!r.isError && vw2.length === 2 && !!vw2a && !!vw2b && !vw2a.equals(vw2b) && pngInfo(vw2a)?.width === 128 && fs.existsSync(path.join(vOutDir, 'vw_00.png')) && fs.existsSync(path.join(vOutDir, 'vw_01.png')), 'works mcp: view_work with times returns several differing PNG frames (animation check) and saves them to outDir', mcp.textOf(r).slice(0, 200));
     const vClipPng = path.join(tmp, 'view_clip.png');
-    r = await mcp.callTool('sceneforge_view_work', { work: 'mcp-pistol', clip: 'reload', time: 0.2, width: 128, height: 96, ssaa: 1, out: vClipPng });
+    r = await mcp.callTool('kubriva_view_work', { work: 'mcp-pistol', clip: 'reload', time: 0.2, width: 128, height: 96, ssaa: 1, out: vClipPng });
     check(!r.isError && mcp.imgsOf(r).length === 1 && mcp.textOf(r).includes("Playing clip 'reload'") && fs.existsSync(vClipPng) && readPng(vClipPng)?.width === 128, 'works mcp: view_work with clip plays only that clip and saves the frame to out', mcp.textOf(r).slice(0, 200));
-    r = await mcp.callTool('sceneforge_view_work', { work: 'mcp-pistol', clip: 'nosuch' });
+    r = await mcp.callTool('kubriva_view_work', { work: 'mcp-pistol', clip: 'nosuch' });
     check(r.isError === true && /unknown clip 'nosuch' \(available clips: 'idle', 'fire', 'inspect', 'reload'\)/.test(mcp.textOf(r)), 'works mcp: view_work unknown clip -> isError with available clips', mcp.textOf(r).slice(0, 160));
-    r = await mcp.callTool('sceneforge_view_work', { work: 'nosuch' });
+    r = await mcp.callTool('kubriva_view_work', { work: 'nosuch' });
     check(r.isError === true && /work not found/.test(mcp.textOf(r)), 'works mcp: view_work unknown work -> isError');
-    r = await mcp.callTool('sceneforge_view_work', {});
+    r = await mcp.callTool('kubriva_view_work', {});
     check(r.isError === true && /missing required argument 'work'/.test(mcp.textOf(r)), 'works mcp: view_work without work -> isError');
     // delete_work removes only the work file
-    r = await mcp.callTool('sceneforge_delete_work', { work: 'MCP Tiny' });
+    r = await mcp.callTool('kubriva_delete_work', { work: 'MCP Tiny' });
     check(!r.isError && !fs.existsSync(mtp) && fs.existsSync(path.join(wmcp, 'notes.txt')), 'works mcp: delete_work removes the work file (foreign files untouched)');
-    await mcp.callTool('sceneforge_delete_work', { work: 'MCP Simple' });
+    await mcp.callTool('kubriva_delete_work', { work: 'MCP Simple' });
     check(!fs.existsSync(msp) && fs.existsSync(path.join(wmcp, 'alien.sfwork.json')), 'works mcp: delete_work leaves unrelated files in the folder');
-    r = await mcp.callTool('sceneforge_delete_work', { work: 'MCP Tiny' });
+    r = await mcp.callTool('kubriva_delete_work', { work: 'MCP Tiny' });
     check(r.isError === true, 'works mcp: delete_work missing work -> isError');
     rl = await mcp.rpc('resources/list');
     uris = (rl.result?.resources || []).map(x => x.uri);
-    check(uris.length === 5 && !uris.includes('sceneforge://works/mcp-tiny') && uris.includes('sceneforge://works/mcp-pistol'), 'works mcp: deleted works disappear from resources/list', uris.join(','));
+    check(uris.length === 5 && !uris.includes('kubriva://works/mcp-tiny') && uris.includes('kubriva://works/mcp-pistol'), 'works mcp: deleted works disappear from resources/list', uris.join(','));
   } catch (e) {
     check(false, 'works mcp test harness exception', String(e));
   }
@@ -1345,16 +1345,16 @@ section('AI works library (works folder, one file per work, MCP/CLI work tools, 
   try {
     await mcpNo.rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '1' } });
     mcpNo.notify('notifications/initialized');
-    let r = await mcpNo.callTool('sceneforge_list_works', {});
+    let r = await mcpNo.callTool('kubriva_list_works', {});
     check(r.isError === true && /works folder is not selected/.test(mcpNo.textOf(r)), 'works mcp: list_works without a works folder -> isError with hint');
-    r = await mcpNo.callTool('sceneforge_save_work', { scene: 'examples/basic.json' });
+    r = await mcpNo.callTool('kubriva_save_work', { scene: 'examples/basic.json' });
     check(r.isError === true && /works folder is not selected/.test(mcpNo.textOf(r)), 'works mcp: save_work without a works folder -> isError with hint');
-    r = await mcpNo.callTool('sceneforge_view_work', { work: 'anything' });
+    r = await mcpNo.callTool('kubriva_view_work', { work: 'anything' });
     check(r.isError === true && /works folder is not selected/.test(mcpNo.textOf(r)), 'works mcp: view_work without a works folder -> isError with hint');
     const rl = await mcpNo.rpc('resources/list');
     check((rl.result?.resources || []).length === 2, 'works mcp: resources/list stays 2 without a works folder');
-    const rr = await mcpNo.rpc('resources/read', { uri: 'sceneforge://works' });
-    check(rr.error?.code === -32602, 'works mcp: resources/read sceneforge://works without a folder -> -32602');
+    const rr = await mcpNo.rpc('resources/read', { uri: 'kubriva://works' });
+    check(rr.error?.code === -32602, 'works mcp: resources/read kubriva://works without a folder -> -32602');
   } catch (e) {
     check(false, 'works mcp (no folder) harness exception', String(e));
   }
@@ -1363,7 +1363,7 @@ section('AI works library (works folder, one file per work, MCP/CLI work tools, 
   try {
     await mcpSet.rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '1' } });
     mcpSet.notify('notifications/initialized');
-    const r = await mcpSet.callTool('sceneforge_list_works', {});
+    const r = await mcpSet.callTool('kubriva_list_works', {});
     let lj3 = null; try { lj3 = JSON.parse(mcpSet.textOf(r)); } catch {}
     check(!r.isError && lj3?.worksDir === wset && lj3.count === 1 && lj3.works?.[0]?.id === 'from-settings' && lj3.works[0].source === 'json', 'works mcp --settings: uses the works folder chosen by the GUI (worksDir in settings)', mcpSet.textOf(r).slice(0, 160));
   } catch (e) {
@@ -1429,88 +1429,88 @@ section('AI works library (works folder, one file per work, MCP/CLI work tools, 
   const rsUnav = runExe(exeGui, ['--settings', gsetBad, '--shot-window', wsUnav, '--width', '480', '--height', '300']);
   check(rsUnav.status === 0 && rsUnav.stderr.trim() === '' && readPng(wsUnav)?.height === 300 + 30 + 26, 'gui --settings with an unavailable folder: view-only bar, no dialogs in automation');
 
-  // --- GUI live MCP: works tabs driven by the AI (shared tools + sceneforge_gui_works)
+  // --- GUI live MCP: works tabs driven by the AI (shared tools + kubriva_gui_works)
   const rpcG = startRpc(exeGui, ['--mcp', '--width', '640', '--height', '420', '--root', root, '--settings', gset]);
   try {
     await rpcG.rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '1' } });
     rpcG.notify('notifications/initialized');
-    let r = await rpcG.callTool('sceneforge_gui_state', {});
+    let r = await rpcG.callTool('kubriva_gui_state', {});
     let st = JSON.parse(rpcG.textOf(r));
     check(st.worksEnabled === true && st.worksViewOnly === false && st.worksDir === wgui && st.work === null && st.canvas?.width === 640 && st.canvas?.height === 420, 'gui works: state reports the works folder from settings (canvas stays 640x420)', JSON.stringify({ dir: st.worksDir, en: st.worksEnabled, vo: st.worksViewOnly }));
-    r = await rpcG.callTool('sceneforge_gui_works', { action: 'list' });
+    r = await rpcG.callTool('kubriva_gui_works', { action: 'list' });
     let wl = JSON.parse(rpcG.textOf(r));
-    check(!r.isError && wl.enabled === true && wl.count === 2 && wl.works.some(w => w.id === 'gui-pistol' && w.hasPreview === true && w.uri === 'sceneforge://works/gui-pistol') && wl.works.some(w => w.id === 'gui-showcase') && wl.active === null, 'gui works: list returns tabs with ids/previews/uris', rpcG.textOf(r).slice(0, 200));
+    check(!r.isError && wl.enabled === true && wl.count === 2 && wl.works.some(w => w.id === 'gui-pistol' && w.hasPreview === true && w.uri === 'kubriva://works/gui-pistol') && wl.works.some(w => w.id === 'gui-showcase') && wl.active === null, 'gui works: list returns tabs with ids/previews/uris', rpcG.textOf(r).slice(0, 200));
     // shared tool: save_work inside the GUI process creates a work file and refreshes the live tabs
     const pistol = JSON.parse(fs.readFileSync(path.join(root, 'examples', 'pistol.json'), 'utf8'));
-    r = await rpcG.callTool('sceneforge_save_work', { scene: pistol, title: 'Live Pistol', id: 'live-pistol' });
-    check(!r.isError && rpcG.textOf(r).includes('id: live-pistol') && fs.existsSync(path.join(wgui, 'live-pistol.sfwork.json')), 'gui works: shared sceneforge_save_work in the GUI process writes the work file');
-    r = await rpcG.callTool('sceneforge_gui_works', { action: 'list' });
+    r = await rpcG.callTool('kubriva_save_work', { scene: pistol, title: 'Live Pistol', id: 'live-pistol' });
+    check(!r.isError && rpcG.textOf(r).includes('id: live-pistol') && fs.existsSync(path.join(wgui, 'live-pistol.sfwork.json')), 'gui works: shared kubriva_save_work in the GUI process writes the work file');
+    r = await rpcG.callTool('kubriva_gui_works', { action: 'list' });
     wl = JSON.parse(rpcG.textOf(r));
     check(wl.count === 3 && wl.works.some(w => w.id === 'live-pistol' && w.source === 'mcp' && w.kind === 'animation'), 'gui works: the live tabs refresh after save_work (worksChanged)');
     // open the work from the AI: loads the scene into the 3D viewer, its tab becomes active
-    r = await rpcG.callTool('sceneforge_gui_works', { action: 'open', work: 'live-pistol' });
+    r = await rpcG.callTool('kubriva_gui_works', { action: 'open', work: 'live-pistol' });
     st = JSON.parse(rpcG.textOf(r));
     check(!r.isError && st.open === true && st.work === 'live-pistol' && st.label === 'Live Pistol' && st.nodes === 77 && (st.clips || []).length === 4 && st.works?.some(w => w.id === 'live-pistol' && w.open === true), 'gui works: open loads the work into the 3D viewer and marks its tab active', rpcG.textOf(r).slice(0, 240));
-    r = await rpcG.callTool('sceneforge_gui_screenshot', {});
+    r = await rpcG.callTool('kubriva_gui_screenshot', {});
     const gim = rpcG.imgsOf(r)[0];
     const gib = gim ? Buffer.from(gim.data, 'base64') : null;
     check(!!gib && pngInfo(gib)?.width === 640 && pngInfo(gib)?.height === 420, 'gui works: GL screenshot of an opened work stays 640x420 (works bar is outside the canvas)');
     // save the currently open GUI scene as a work (source = gui)
-    r = await rpcG.callTool('sceneforge_gui_works', { action: 'save', title: 'From GUI', id: 'from-gui' });
+    r = await rpcG.callTool('kubriva_gui_works', { action: 'save', title: 'From GUI', id: 'from-gui' });
     let sv = JSON.parse(rpcG.textOf(r));
     const fg = path.join(wgui, 'from-gui.sfwork.json');
     let fgj = null; try { fgj = JSON.parse(fs.readFileSync(fg, 'utf8')); } catch {}
     check(!r.isError && sv.saved === 'from-gui' && sv.count === 4 && !!fgj && fgj.source === 'gui' && fgj.title === 'From GUI' && fgj.kind === 'animation' && fgj.scene?.name === 'pistol' && fgj.scene?.nodes?.length === 6 && fgj.preview?.length > 100, 'gui works: save stores the open GUI scene with source=gui and a preview', rpcG.textOf(r).slice(0, 200) + ' file=' + JSON.stringify(fgj && { source: fgj.source, title: fgj.title, kind: fgj.kind, nodes: fgj.nodes, prev: (fgj.preview || '').length, sc: fgj.scene && fgj.scene.name }));
     // reload reloads the opened work from its file
-    r = await rpcG.callTool('sceneforge_gui_control', { reload: true });
+    r = await rpcG.callTool('kubriva_gui_control', { reload: true });
     st = JSON.parse(rpcG.textOf(r));
     check(st.open === true && st.work === 'from-gui' && st.label === 'From GUI' && st.nodes === 77, 'gui works: control reload reloads the opened work from its file');
     // delete a work from the AI: the file is removed and the tab disappears
-    r = await rpcG.callTool('sceneforge_gui_works', { action: 'delete', work: 'gui-pistol' });
+    r = await rpcG.callTool('kubriva_gui_works', { action: 'delete', work: 'gui-pistol' });
     sv = JSON.parse(rpcG.textOf(r));
     check(!r.isError && sv.deleted === 'gui-pistol' && !fs.existsSync(path.join(wgui, 'gui-pistol.sfwork.json')) && sv.count === 3 && !sv.works.some(w => w.id === 'gui-pistol'), 'gui works: delete removes the work file and its tab', rpcG.textOf(r).slice(0, 200));
     // shared delete_work of the currently open work
-    r = await rpcG.callTool('sceneforge_delete_work', { work: 'from-gui' });
-    check(!r.isError && !fs.existsSync(fg), 'gui works: shared sceneforge_delete_work removes the work file');
-    r = await rpcG.callTool('sceneforge_gui_works', { action: 'list' });
+    r = await rpcG.callTool('kubriva_delete_work', { work: 'from-gui' });
+    check(!r.isError && !fs.existsSync(fg), 'gui works: shared kubriva_delete_work removes the work file');
+    r = await rpcG.callTool('kubriva_gui_works', { action: 'list' });
     wl = JSON.parse(rpcG.textOf(r));
     check(wl.count === 2 && wl.works.some(w => w.id === 'live-pistol') && wl.works.some(w => w.id === 'gui-showcase') && wl.active === null, 'gui works: tabs update after shared delete_work (open work closed)', rpcG.textOf(r).slice(0, 200));
     // a work saved by an external process (CLI) appears in the live window automatically
     const extR = run(['work', 'save', 'examples/basic.json', '--works', wgui, '--title', 'External Work']);
     await new Promise(res => setTimeout(res, 1800));
-    r = await rpcG.callTool('sceneforge_gui_works', { action: 'list' });
+    r = await rpcG.callTool('kubriva_gui_works', { action: 'list' });
     wl = JSON.parse(rpcG.textOf(r));
     check(extR.status === 0 && wl.count === 3 && wl.works.some(w => w.id === 'external-work' && w.kind === 'scene' && w.source === 'json'), 'gui works: external saves (CLI/MCP) are picked up automatically by the open window', rpcG.textOf(r).slice(0, 200));
-    r = await rpcG.callTool('sceneforge_gui_works', { action: 'refresh' });
+    r = await rpcG.callTool('kubriva_gui_works', { action: 'refresh' });
     wl = JSON.parse(rpcG.textOf(r));
     check(!r.isError && wl.count === 3, 'gui works: refresh action re-reads the folder');
     // open by title, errors
-    r = await rpcG.callTool('sceneforge_gui_works', { action: 'open', work: 'External Work' });
+    r = await rpcG.callTool('kubriva_gui_works', { action: 'open', work: 'External Work' });
     st = JSON.parse(rpcG.textOf(r));
     check(!r.isError && st.work === 'external-work' && st.nodes === 3 && st.label === 'External Work', 'gui works: open by title');
-    r = await rpcG.callTool('sceneforge_gui_works', { action: 'open', work: 'nope' });
+    r = await rpcG.callTool('kubriva_gui_works', { action: 'open', work: 'nope' });
     check(r.isError === true && /work not found/.test(rpcG.textOf(r)), 'gui works: open unknown -> isError');
-    r = await rpcG.callTool('sceneforge_gui_works', { action: 'whatever' });
+    r = await rpcG.callTool('kubriva_gui_works', { action: 'whatever' });
     check(r.isError === true && /unknown action/.test(rpcG.textOf(r)), 'gui works: unknown action -> isError');
-    r = await rpcG.callTool('sceneforge_gui_works', { action: 'delete', work: 'nope' });
+    r = await rpcG.callTool('kubriva_gui_works', { action: 'delete', work: 'nope' });
     check(r.isError === true && /work not found/.test(rpcG.textOf(r)), 'gui works: delete unknown -> isError');
     // universal MCP config in the GUI-selected works folder + reset action (same as the "Сбросить" button)
-    const gCfg = path.join(wgui, 'sceneforge-mcp.json');
-    r = await rpcG.callTool('sceneforge_gui_works', { action: 'list' });
+    const gCfg = path.join(wgui, 'kubriva-mcp.json');
+    r = await rpcG.callTool('kubriva_gui_works', { action: 'list' });
     wl = JSON.parse(rpcG.textOf(r));
-    check(!r.isError && wl.mcpConfig === gCfg && fs.existsSync(gCfg) && wl.enabled === true && wl.worksDir === wgui, 'gui works: list reports mcpConfig (universal sceneforge-mcp.json in the works folder)', rpcG.textOf(r).slice(0, 200));
-    r = await rpcG.callTool('sceneforge_gui_state', {});
+    check(!r.isError && wl.mcpConfig === gCfg && fs.existsSync(gCfg) && wl.enabled === true && wl.worksDir === wgui, 'gui works: list reports mcpConfig (universal kubriva-mcp.json in the works folder)', rpcG.textOf(r).slice(0, 200));
+    r = await rpcG.callTool('kubriva_gui_state', {});
     st = JSON.parse(rpcG.textOf(r));
     check(st.mcpConfig === gCfg && st.worksDir === wgui, 'gui works: state reports mcpConfig');
-    r = await rpcG.callTool('sceneforge_gui_works', { action: 'reset' });
+    r = await rpcG.callTool('kubriva_gui_works', { action: 'reset' });
     sv = JSON.parse(rpcG.textOf(r));
     let gsetAfter = null; try { gsetAfter = JSON.parse(fs.readFileSync(gset, 'utf8')); } catch {}
     check(!r.isError && sv.reset === true && sv.previousWorksDir === wgui && sv.worksDir === '' && sv.enabled === false && sv.viewOnly === true && sv.count === 0 && sv.mcpConfig === '' && Array.isArray(sv.removedMcpConfigs) && sv.removedMcpConfigs.includes(gCfg) && !fs.existsSync(gCfg) && gsetAfter?.worksDir === '', 'gui works: reset forgets the works folder, deletes only the generated MCP config, clears settings and returns to view-only', rpcG.textOf(r).slice(0, 300));
     check(fs.existsSync(path.join(wgui, 'live-pistol.sfwork.json')) && fs.existsSync(path.join(wgui, 'gui-showcase.sfwork.json')) && fs.existsSync(path.join(wgui, 'external-work.sfwork.json')), 'gui works: reset never deletes work files (.sfwork.json stay in the folder)');
-    r = await rpcG.callTool('sceneforge_gui_state', {});
+    r = await rpcG.callTool('kubriva_gui_state', {});
     st = JSON.parse(rpcG.textOf(r));
     check(st.open === true && st.work === null && st.worksEnabled === false && st.worksViewOnly === true && st.worksDir === '' && st.canvas?.width === 640 && st.canvas?.height === 420 + (96 - 30), 'gui works: after reset the scene stays open in view-only mode (bar shrinks 96->30, canvas grows to 640x486 in the same window)', JSON.stringify({ en: st.worksEnabled, vo: st.worksViewOnly, dir: st.worksDir, work: st.work, open: st.open, canvas: st.canvas }));
-    r = await rpcG.callTool('sceneforge_list_works', {});
+    r = await rpcG.callTool('kubriva_list_works', {});
     check(r.isError === true && /works folder is not selected/.test(rpcG.textOf(r)), 'gui works: after reset shared list_works reports no works folder');
   } catch (e) {
     check(false, 'gui works MCP harness exception', String(e));
@@ -1519,25 +1519,25 @@ section('AI works library (works folder, one file per work, MCP/CLI work tools, 
   check(wgcode === 0 && rpcG.getStderr().trim() === '', 'gui works: exits 0 with empty stderr', rpcG.getStderr().slice(0, 200));
   // --- after reset: saving a work or starting the GUI with --works recreates the universal MCP config
   const wAfter = run(['work', 'save', 'examples/basic.json', '--works', wgui, '--title', 'After Reset']);
-  const gCfg2 = path.join(wgui, 'sceneforge-mcp.json');
-  check(wAfter.status === 0 && fs.existsSync(gCfg2) && JSON.parse(fs.readFileSync(gCfg2, 'utf8')).format === 'sceneforge.mcp', 'after reset: work save recreates sceneforge-mcp.json for the works folder', wAfter.stderr.slice(0, 200));
+  const gCfg2 = path.join(wgui, 'kubriva-mcp.json');
+  check(wAfter.status === 0 && fs.existsSync(gCfg2) && JSON.parse(fs.readFileSync(gCfg2, 'utf8')).format === 'kubriva.mcp', 'after reset: work save recreates kubriva-mcp.json for the works folder', wAfter.stderr.slice(0, 200));
   fs.rmSync(gCfg2, { force: true });
   const rsRe = runExe(exeGui, ['--works', wgui, '--shot-window', path.join(tmp, 'gui_win_after_reset.png'), '--width', '640', '--height', '420']);
   let reCfg = null; try { reCfg = JSON.parse(fs.readFileSync(gCfg2, 'utf8')); } catch {}
-  check(rsRe.status === 0 && rsRe.stderr.trim() === '' && !!reCfg && reCfg.mcpServers?.sceneforge?.args?.[3] === wgui && reCfg.mcp?.sceneforge?.command?.[0] === path.join(root, 'build', 'sceneforge-mcp.exe'), 'gui --works: selecting a folder again recreates the universal MCP config', rsRe.stderr.slice(0, 200));
+  check(rsRe.status === 0 && rsRe.stderr.trim() === '' && !!reCfg && reCfg.mcpServers?.kubriva?.args?.[3] === wgui && reCfg.mcp?.kubriva?.command?.[0] === path.join(root, 'build', 'kubriva-mcp.exe'), 'gui --works: selecting a folder again recreates the universal MCP config', rsRe.stderr.slice(0, 200));
   const wlRe = run(['work', 'list', '--works', wgui, '--json']);
   let wlReJ = null; try { wlReJ = JSON.parse(wlRe.stdout); } catch {}
   check(wlRe.status === 0 && wlReJ?.count === 4 && wlReJ.mcpConfig === gCfg2 && !wlReJ.works.some(w => w.id === 'from-gui' || w.id === 'gui-pistol'), 'after reset: the 3 surviving works + the new one are listed, deleted works stay deleted', wlRe.stdout.slice(0, 200));
 }
 
 // ---------------------------------------------------------------
-section('Installer (sceneforge-setup.exe: everything into the chosen folder + all MCP configs)');
+section('Installer (kubriva-setup.exe: everything into the chosen folder + all MCP configs)');
 {
   // --- CLI basics
   const v = runExe(exeSetup, ['--version']);
-  check(v.status === 0 && /SceneForge Setup 1\.1\.0/.test(v.stdout), 'setup: --version');
+  check(v.status === 0 && /Kubriva Setup 1\.2\.0/.test(v.stdout), 'setup: --version');
   const h = runExe(exeSetup, ['--help']);
-  check(h.status === 0 && ['--dir', '--works', '--existing', '--silent', '--json', '--check-update', '--update', '--update-url', 'sceneforge-mcp.json', 'mcp_servers.json', 'opencode.json', 'opencode', 'Обновление', 'sceneforge-setup.exe'].every(s => h.stdout.includes(s)), 'setup: --help lists options (install, existing engine, updates) and everything that is installed');
+  check(h.status === 0 && ['--dir', '--works', '--existing', '--silent', '--json', '--check-update', '--update', '--update-url', 'kubriva-mcp.json', 'mcp_servers.json', 'opencode.json', 'opencode', 'Обновление', 'kubriva-setup.exe'].every(s => h.stdout.includes(s)), 'setup: --help lists options (install, existing engine, updates) and everything that is installed');
   const u = runExe(exeSetup, ['--frobnicate']);
   check(u.status === 1 && /unknown option/.test(u.stderr), 'setup: unknown option -> exit 1');
   const noDir = runExe(exeSetup, ['--silent']);
@@ -1551,57 +1551,57 @@ section('Installer (sceneforge-setup.exe: everything into the chosen folder + al
   const r = runExe(exeSetup, ['--dir', app, '--works', works, '--silent', '--json']);
   let rep = null; try { rep = JSON.parse(r.stdout); } catch {}
   check(r.status === 0 && r.stderr.trim() === '' && rep?.ok === true && rep.error === '' && rep.target === app && rep.worksDir === works && rep.settingsPreserved === false && rep.files.length === 15 && rep.mcpConfigs.length === 4, 'setup: silent install writes a JSON report (target, worksDir, 15 files, 4 MCP configs)', r.stderr.slice(0, 200) + ' ' + r.stdout.slice(0, 200));
-  const exes = ['sceneforge.exe', 'sceneforge-mcp.exe', 'sceneforge-gui.exe', 'sceneforge-connect.exe', 'mcp-client.exe'];
+  const exes = ['kubriva.exe', 'kubriva-mcp.exe', 'kubriva-gui.exe', 'kubriva-connect.exe', 'mcp-client.exe'];
   check(exes.every(n => fs.existsSync(path.join(app, n)) && fs.statSync(path.join(app, n)).size === fs.statSync(path.join(root, 'build', n)).size), 'setup: all five programs are embedded in the installer and extracted with exact sizes');
   const exFiles = ['basic.json', 'animation.json', 'mcp_servers.json', 'pistol.json', 'product.json', 'robot.json', 'showcase.json'];
   check(exFiles.every(n => fs.existsSync(path.join(app, 'examples', n)) && fs.readFileSync(path.join(app, 'examples', n)).equals(fs.readFileSync(path.join(root, 'examples', n)))) && fs.readFileSync(path.join(app, 'schema', 'scene.schema.json')).equals(fs.readFileSync(path.join(root, 'schema', 'scene.schema.json'))) && fs.readFileSync(path.join(app, 'README.md')).equals(fs.readFileSync(path.join(root, 'README.md'))) && fs.readFileSync(path.join(app, 'AGENTS.md')).equals(fs.readFileSync(path.join(root, 'AGENTS.md'))), 'setup: examples, schema, README.md and AGENTS.md are installed byte-for-byte');
-  const settings = JSON.parse(fs.readFileSync(path.join(app, 'sceneforge-gui.settings.json'), 'utf8'));
-  check(settings.version === 1 && settings.worksDir === works, 'setup: sceneforge-gui.settings.json remembers the chosen works folder');
-  const mcpExe = path.join(app, 'sceneforge-mcp.exe');
-  const uc = JSON.parse(fs.readFileSync(path.join(works, 'sceneforge-mcp.json'), 'utf8'));
-  const ucRoot = JSON.parse(fs.readFileSync(path.join(app, 'sceneforge-mcp.json'), 'utf8'));
-  check(uc.format === 'sceneforge.mcp' && uc.root === app && uc.worksDir === works && uc.mcpServers?.sceneforge?.command === mcpExe && JSON.stringify(uc.mcpServers.sceneforge.args) === JSON.stringify(['--root', app, '--works', works]) && uc.mcpServers.sceneforge.cwd === app && uc.mcpServers.sceneforge.timeout === 120 && uc.mcp?.sceneforge?.type === 'local' && JSON.stringify(uc.mcp.sceneforge.command) === JSON.stringify([mcpExe, '--root', app, '--works', works]) && uc.mcp.sceneforge.enabled === true, 'setup: universal sceneforge-mcp.json in the works folder points to the installed exe/root/works');
-  check(JSON.stringify(ucRoot) === JSON.stringify(uc) && rep.mcpConfig === path.join(works, 'sceneforge-mcp.json') && rep.targetMcpConfig === path.join(app, 'sceneforge-mcp.json'), 'setup: identical universal config in the install folder too');
+  const settings = JSON.parse(fs.readFileSync(path.join(app, 'kubriva-gui.settings.json'), 'utf8'));
+  check(settings.version === 1 && settings.worksDir === works, 'setup: kubriva-gui.settings.json remembers the chosen works folder');
+  const mcpExe = path.join(app, 'kubriva-mcp.exe');
+  const uc = JSON.parse(fs.readFileSync(path.join(works, 'kubriva-mcp.json'), 'utf8'));
+  const ucRoot = JSON.parse(fs.readFileSync(path.join(app, 'kubriva-mcp.json'), 'utf8'));
+  check(uc.format === 'kubriva.mcp' && uc.root === app && uc.worksDir === works && uc.mcpServers?.kubriva?.command === mcpExe && JSON.stringify(uc.mcpServers.kubriva.args) === JSON.stringify(['--root', app, '--works', works]) && uc.mcpServers.kubriva.cwd === app && uc.mcpServers.kubriva.timeout === 120 && uc.mcp?.kubriva?.type === 'local' && JSON.stringify(uc.mcp.kubriva.command) === JSON.stringify([mcpExe, '--root', app, '--works', works]) && uc.mcp.kubriva.enabled === true, 'setup: universal kubriva-mcp.json in the works folder points to the installed exe/root/works');
+  check(JSON.stringify(ucRoot) === JSON.stringify(uc) && rep.mcpConfig === path.join(works, 'kubriva-mcp.json') && rep.targetMcpConfig === path.join(app, 'kubriva-mcp.json'), 'setup: identical universal config in the install folder too');
   const msCfg = JSON.parse(fs.readFileSync(path.join(app, 'mcp_servers.json'), 'utf8'));
   const ocCfg = JSON.parse(fs.readFileSync(path.join(app, 'opencode.json'), 'utf8'));
-  check(msCfg.mcpServers?.sceneforge?.command === mcpExe && JSON.stringify(msCfg.mcpServers.sceneforge.args) === JSON.stringify(['--root', app, '--works', works]) && ocCfg.mcp?.sceneforge?.type === 'local' && ocCfg.mcp.sceneforge.command[0] === mcpExe && ocCfg.mcp.sceneforge.command.includes(works) && ocCfg.mcp.sceneforge.enabled === true && rep.mcpServersConfig === path.join(app, 'mcp_servers.json') && rep.opencodeConfig === path.join(app, 'opencode.json'), 'setup: mcp_servers.json (mcp-client/Claude/Cursor) and opencode.json (OpenCode) are generated');
+  check(msCfg.mcpServers?.kubriva?.command === mcpExe && JSON.stringify(msCfg.mcpServers.kubriva.args) === JSON.stringify(['--root', app, '--works', works]) && ocCfg.mcp?.kubriva?.type === 'local' && ocCfg.mcp.kubriva.command[0] === mcpExe && ocCfg.mcp.kubriva.command.includes(works) && ocCfg.mcp.kubriva.enabled === true && rep.mcpServersConfig === path.join(app, 'mcp_servers.json') && rep.opencodeConfig === path.join(app, 'opencode.json'), 'setup: mcp_servers.json (mcp-client/Claude/Cursor) and opencode.json (OpenCode) are generated');
 
   // --- installed programs really work together (no project files involved: cwd = install folder, env cleared)
-  const cleanEnv = { ...process.env }; delete cleanEnv.SCENEFORGE_SETTINGS; delete cleanEnv.SCENEFORGE_WORKS;
+  const cleanEnv = { ...process.env }; delete cleanEnv.KUBRIVA_SETTINGS; delete cleanEnv.KUBRIVA_WORKS;
   const appRun = (bin, args, o = {}) => runExe(path.join(app, bin), args, { cwd: app, env: cleanEnv, ...o });
-  const c1 = appRun('mcp-client.exe', ['--config', path.join(works, 'sceneforge-mcp.json'), '--check']);
-  const c2 = appRun('mcp-client.exe', ['--config', path.join(works, 'sceneforge-mcp.json'), '--tools', 'sceneforge']);
+  const c1 = appRun('mcp-client.exe', ['--config', path.join(works, 'kubriva-mcp.json'), '--check']);
+  const c2 = appRun('mcp-client.exe', ['--config', path.join(works, 'kubriva-mcp.json'), '--tools', 'kubriva']);
   const c2lines = c2.stdout.replace(/\r/g, '').split('\n').filter(Boolean);
   check(c1.status === 0 && /^OK: 1 server\(s\)/.test(c1.stdout) && c1.stderr === '' && c2.status === 0 && c2lines.length === 13 && c2.stderr === '', 'setup: mcp-client --check/--tools with the installed universal config launches the installed MCP server (13 tools)', c1.stderr + c2.stderr);
   const basicScene = JSON.parse(fs.readFileSync(path.join(app, 'examples', 'basic.json'), 'utf8'));
-  const c3 = runExe(path.join(app, 'mcp-client.exe'), ['--call', 'sceneforge', 'sceneforge_validate', '--args', JSON.stringify({ scene: basicScene })], { cwd: app, env: cleanEnv });
-  const c3b = runExe(path.join(app, 'mcp-client.exe'), ['--call', 'sceneforge', 'sceneforge_list_works', '--args', '{}'], { cwd: app, env: cleanEnv });
+  const c3 = runExe(path.join(app, 'mcp-client.exe'), ['--call', 'kubriva', 'kubriva_validate', '--args', JSON.stringify({ scene: basicScene })], { cwd: app, env: cleanEnv });
+  const c3b = runExe(path.join(app, 'mcp-client.exe'), ['--call', 'kubriva', 'kubriva_list_works', '--args', '{}'], { cwd: app, env: cleanEnv });
   let c3bj = null; try { c3bj = JSON.parse(c3b.stdout); } catch {}
-  check(c3.status === 0 && /OK: valid scene/.test(c3.stdout) && c3.stderr === '' && c3b.status === 0 && c3bj?.worksDir === works && c3bj?.mcpConfig === path.join(works, 'sceneforge-mcp.json'), 'setup: installed mcp-client default config (mcp_servers.json) launches the installed MCP server with --root/--works and validates a scene', c3.stderr.slice(0, 200) + c3.stdout.slice(0, 200) + ' ' + c3b.stderr.slice(0, 200));
-  const wlI = appRun('sceneforge.exe', ['work', 'list', '--json']);
+  check(c3.status === 0 && /OK: valid scene/.test(c3.stdout) && c3.stderr === '' && c3b.status === 0 && c3bj?.worksDir === works && c3bj?.mcpConfig === path.join(works, 'kubriva-mcp.json'), 'setup: installed mcp-client default config (mcp_servers.json) launches the installed MCP server with --root/--works and validates a scene', c3.stderr.slice(0, 200) + c3.stdout.slice(0, 200) + ' ' + c3b.stderr.slice(0, 200));
+  const wlI = appRun('kubriva.exe', ['work', 'list', '--json']);
   let wlIJ = null; try { wlIJ = JSON.parse(wlI.stdout); } catch {}
-  check(wlI.status === 0 && wlIJ?.worksDir === works && wlIJ.mcpConfig === path.join(works, 'sceneforge-mcp.json') && wlIJ.count === 0, 'setup: installed CLI picks up the installed settings (works folder + universal MCP config)', wlI.stderr + wlI.stdout.slice(0, 200));
-  const wsave = appRun('sceneforge.exe', ['work', 'save', 'examples/basic.json', '--title', 'Installed Work']);
+  check(wlI.status === 0 && wlIJ?.worksDir === works && wlIJ.mcpConfig === path.join(works, 'kubriva-mcp.json') && wlIJ.count === 0, 'setup: installed CLI picks up the installed settings (works folder + universal MCP config)', wlI.stderr + wlI.stdout.slice(0, 200));
+  const wsave = appRun('kubriva.exe', ['work', 'save', 'examples/basic.json', '--title', 'Installed Work']);
   const wf = path.join(works, 'installed-work.sfwork.json');
   check(wsave.status === 0 && fs.existsSync(wf) && JSON.parse(fs.readFileSync(wf, 'utf8')).title === 'Installed Work', 'setup: installed CLI saves a work into the chosen works folder', wsave.stderr);
   const si = path.join(tmp, 'inst_shot.png');
-  const gi = appRun('sceneforge-gui.exe', ['--shot-window', si, '--width', '480', '--height', '300']);
+  const gi = appRun('kubriva-gui.exe', ['--shot-window', si, '--width', '480', '--height', '300']);
   const ginfo = readPng(si);
   check(gi.status === 0 && gi.stderr.trim() === '' && ginfo?.width === 480 && ginfo?.height === 300 + 96 + 26, 'setup: installed GUI starts with the installed settings and shows the works tab bar', gi.stderr.slice(0, 200) + ' ' + JSON.stringify(ginfo));
 
   // --- reinstall: restores missing programs, keeps works, foreign files and the previous works folder
-  fs.rmSync(path.join(app, 'sceneforge-connect.exe'));
+  fs.rmSync(path.join(app, 'kubriva-connect.exe'));
   fs.writeFileSync(path.join(app, 'my_notes.txt'), 'не трогать');
   const r2 = runExe(exeSetup, ['--dir', app, '--silent', '--json']);
   let rep2 = null; try { rep2 = JSON.parse(r2.stdout); } catch {}
-  const settings2 = JSON.parse(fs.readFileSync(path.join(app, 'sceneforge-gui.settings.json'), 'utf8'));
-  check(r2.status === 0 && rep2?.ok === true && rep2.settingsPreserved === true && rep2.worksDir === works && rep2.target === app && settings2.worksDir === works && fs.existsSync(path.join(app, 'sceneforge-connect.exe')) && fs.existsSync(wf) && fs.readFileSync(path.join(app, 'my_notes.txt'), 'utf8') === 'не трогать' && rep2.skipped.length === 0 && rep2.mcpServersConfig === path.join(app, 'mcp_servers.json') && rep2.opencodeConfig === path.join(app, 'opencode.json'), 'setup: reinstall restores missing programs, preserves the works folder from settings, works and foreign files, refreshes its own configs', r2.stderr.slice(0, 200) + ' ' + r2.stdout.slice(0, 300));
+  const settings2 = JSON.parse(fs.readFileSync(path.join(app, 'kubriva-gui.settings.json'), 'utf8'));
+  check(r2.status === 0 && rep2?.ok === true && rep2.settingsPreserved === true && rep2.worksDir === works && rep2.target === app && settings2.worksDir === works && fs.existsSync(path.join(app, 'kubriva-connect.exe')) && fs.existsSync(wf) && fs.readFileSync(path.join(app, 'my_notes.txt'), 'utf8') === 'не трогать' && rep2.skipped.length === 0 && rep2.mcpServersConfig === path.join(app, 'mcp_servers.json') && rep2.opencodeConfig === path.join(app, 'opencode.json'), 'setup: reinstall restores missing programs, preserves the works folder from settings, works and foreign files, refreshes its own configs', r2.stderr.slice(0, 200) + ' ' + r2.stdout.slice(0, 300));
 
   // --- fresh install without --works: works folder defaults to <install folder>\works
   const app2 = path.join(inst, 'app2');
   const r3 = runExe(exeSetup, ['--dir', app2, '--silent', '--json']);
   let rep3 = null; try { rep3 = JSON.parse(r3.stdout); } catch {}
-  check(r3.status === 0 && rep3?.ok === true && rep3.worksDir === path.join(app2, 'works') && fs.existsSync(path.join(app2, 'works', 'sceneforge-mcp.json')) && JSON.parse(fs.readFileSync(path.join(app2, 'sceneforge-gui.settings.json'), 'utf8')).worksDir === path.join(app2, 'works'), 'setup: without --works the works folder is <install folder>\\works', r3.stderr + r3.stdout.slice(0, 200));
+  check(r3.status === 0 && rep3?.ok === true && rep3.worksDir === path.join(app2, 'works') && fs.existsSync(path.join(app2, 'works', 'kubriva-mcp.json')) && JSON.parse(fs.readFileSync(path.join(app2, 'kubriva-gui.settings.json'), 'utf8')).worksDir === path.join(app2, 'works'), 'setup: without --works the works folder is <install folder>\\works', r3.stderr + r3.stdout.slice(0, 200));
 
   // --- foreign files with config names are never overwritten or deleted
   const app3 = path.join(inst, 'app3');
@@ -1614,13 +1614,13 @@ section('Installer (sceneforge-setup.exe: everything into the chosen folder + al
   const foreignWorksUni = '{"note":"чужой файл"}';
   fs.writeFileSync(path.join(app3, 'mcp_servers.json'), foreignMs);
   fs.writeFileSync(path.join(app3, 'opencode.json'), foreignOc);
-  fs.writeFileSync(path.join(app3, 'sceneforge-mcp.json'), foreignRootUni);
-  fs.writeFileSync(path.join(works3, 'sceneforge-mcp.json'), foreignWorksUni);
+  fs.writeFileSync(path.join(app3, 'kubriva-mcp.json'), foreignRootUni);
+  fs.writeFileSync(path.join(works3, 'kubriva-mcp.json'), foreignWorksUni);
   const r4 = runExe(exeSetup, ['--dir', app3, '--works', works3, '--silent', '--json']);
   let rep4 = null; try { rep4 = JSON.parse(r4.stdout); } catch {}
-  check(r4.status === 0 && rep4?.ok === true && fs.readFileSync(path.join(app3, 'mcp_servers.json'), 'utf8') === foreignMs && fs.readFileSync(path.join(app3, 'opencode.json'), 'utf8') === foreignOc && fs.readFileSync(path.join(app3, 'sceneforge-mcp.json'), 'utf8') === foreignRootUni && fs.readFileSync(path.join(works3, 'sceneforge-mcp.json'), 'utf8') === foreignWorksUni && rep4.mcpServersConfig === '' && rep4.opencodeConfig === '' && rep4.skipped.includes('mcp_servers.json') && rep4.skipped.includes('opencode.json') && rep4.targetMcpConfig === path.join(app3, 'sceneforge-mcp-1.json') && rep4.mcpConfig === path.join(works3, 'sceneforge-mcp-1.json') && fs.existsSync(rep4.mcpConfig) && fs.existsSync(rep4.targetMcpConfig), 'setup: foreign mcp_servers.json / opencode.json / sceneforge-mcp.json are never overwritten (universal config goes to sceneforge-mcp-1.json)', JSON.stringify(rep4 && { skipped: rep4.skipped, mc: rep4.mcpConfig, tc: rep4.targetMcpConfig }));
+  check(r4.status === 0 && rep4?.ok === true && fs.readFileSync(path.join(app3, 'mcp_servers.json'), 'utf8') === foreignMs && fs.readFileSync(path.join(app3, 'opencode.json'), 'utf8') === foreignOc && fs.readFileSync(path.join(app3, 'kubriva-mcp.json'), 'utf8') === foreignRootUni && fs.readFileSync(path.join(works3, 'kubriva-mcp.json'), 'utf8') === foreignWorksUni && rep4.mcpServersConfig === '' && rep4.opencodeConfig === '' && rep4.skipped.includes('mcp_servers.json') && rep4.skipped.includes('opencode.json') && rep4.targetMcpConfig === path.join(app3, 'kubriva-mcp-1.json') && rep4.mcpConfig === path.join(works3, 'kubriva-mcp-1.json') && fs.existsSync(rep4.mcpConfig) && fs.existsSync(rep4.targetMcpConfig), 'setup: foreign mcp_servers.json / opencode.json / kubriva-mcp.json are never overwritten (universal config goes to kubriva-mcp-1.json)', JSON.stringify(rep4 && { skipped: rep4.skipped, mc: rep4.mcpConfig, tc: rep4.targetMcpConfig }));
   const c4 = runExe(exeMcpClient, ['--config', rep4.mcpConfig, '--check'], { cwd: app3, env: cleanEnv });
-  check(c4.status === 0 && /^OK: 1 server\(s\)/.test(c4.stdout), 'setup: the fallback sceneforge-mcp-1.json is a valid MCP config for the installed exe', c4.stderr);
+  check(c4.status === 0 && /^OK: 1 server\(s\)/.test(c4.stdout), 'setup: the fallback kubriva-mcp-1.json is a valid MCP config for the installed exe', c4.stderr);
 
   // --- error path: install folder points to a file
   const badTarget = path.join(tmp, 'inst_file_target.txt');
@@ -1629,17 +1629,17 @@ section('Installer (sceneforge-setup.exe: everything into the chosen folder + al
   let rep5 = null; try { rep5 = JSON.parse(r5.stdout); } catch {}
   check(r5.status === 1 && rep5?.ok === false && rep5.error.length > 0 && fs.readFileSync(badTarget, 'utf8') === 'x', 'setup: target pointing to a file fails cleanly (exit 1, ok:false, file untouched)');
 
-  // --- existing engine mode: --existing requires SceneForge files, then refreshes them keeping works/foreign files
+  // --- existing engine mode: --existing requires Kubriva files, then refreshes them keeping works/foreign files
   const noEngine = path.join(inst, 'empty_target');
   fs.mkdirSync(noEngine, { recursive: true });
   const exBad = runExe(exeSetup, ['--existing', noEngine, '--silent', '--json']);
   let exBadJ = null; try { exBadJ = JSON.parse(exBad.stdout); } catch {}
-  check(exBad.status === 1 && exBadJ?.ok === false && exBadJ.mode === 'existing' && /не найдены файлы SceneForge/.test(exBadJ.error) && fs.readdirSync(noEngine).length === 0, 'setup --existing: folder without SceneForge files fails cleanly (nothing written)', exBad.stderr.slice(0, 200) + ' ' + exBad.stdout.slice(0, 200));
-  fs.rmSync(path.join(app, 'sceneforge-connect.exe'));
+  check(exBad.status === 1 && exBadJ?.ok === false && exBadJ.mode === 'existing' && /не найдены файлы Kubriva/.test(exBadJ.error) && fs.readdirSync(noEngine).length === 0, 'setup --existing: folder without Kubriva files fails cleanly (nothing written)', exBad.stderr.slice(0, 200) + ' ' + exBad.stdout.slice(0, 200));
+  fs.rmSync(path.join(app, 'kubriva-connect.exe'));
   const exRun = runExe(exeSetup, ['--existing', app, '--silent', '--json']);
   let exRep = null; try { exRep = JSON.parse(exRun.stdout); } catch {}
-  const setupCopyApp = path.join(app, 'sceneforge-setup.exe');
-  check(exRun.status === 0 && exRun.stderr === '' && exRep?.ok === true && exRep.mode === 'existing' && exRep.engineFiles.includes('sceneforge.exe') && exRep.engineFiles.includes('sceneforge-mcp.exe') && exRep.settingsPreserved === true && exRep.worksDir === works && fs.existsSync(path.join(app, 'sceneforge-connect.exe')) && fs.existsSync(wf) && fs.readFileSync(path.join(app, 'my_notes.txt'), 'utf8') === 'не трогать' && exRep.setupCopy === setupCopyApp && fs.existsSync(setupCopyApp) && fs.statSync(setupCopyApp).size === fs.statSync(exeSetup).size, 'setup --existing: refreshes an existing engine folder (restores missing exe, keeps works/notes/works folder) and copies sceneforge-setup.exe there', exRun.stderr.slice(0, 200) + ' ' + exRun.stdout.slice(0, 300));
+  const setupCopyApp = path.join(app, 'kubriva-setup.exe');
+  check(exRun.status === 0 && exRun.stderr === '' && exRep?.ok === true && exRep.mode === 'existing' && exRep.engineFiles.includes('kubriva.exe') && exRep.engineFiles.includes('kubriva-mcp.exe') && exRep.settingsPreserved === true && exRep.worksDir === works && fs.existsSync(path.join(app, 'kubriva-connect.exe')) && fs.existsSync(wf) && fs.readFileSync(path.join(app, 'my_notes.txt'), 'utf8') === 'не трогать' && exRep.setupCopy === setupCopyApp && fs.existsSync(setupCopyApp) && fs.statSync(setupCopyApp).size === fs.statSync(exeSetup).size, 'setup --existing: refreshes an existing engine folder (restores missing exe, keeps works/notes/works folder) and copies kubriva-setup.exe there', exRun.stderr.slice(0, 200) + ' ' + exRun.stdout.slice(0, 300));
 
   // --- GitHub-style updates: --check-update / --update against a local HTTP release server
   const setupBytes = fs.readFileSync(exeSetup);
@@ -1648,13 +1648,13 @@ section('Installer (sceneforge-setup.exe: everything into the chosen folder + al
     const base = `http://127.0.0.1:${updateSrv.address().port}`;
     const sendJson = (code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); };
     if (req.url === '/latest.json') {
-      sendJson(200, { tag_name: 'v9.9.0', name: 'SceneForge 9.9.0', body: 'Тестовое обновление', html_url: 'https://example.invalid/release', assets: [{ name: 'sceneforge-setup.exe', browser_download_url: `${base}/asset/setup.exe`, size: setupBytes.length, digest: 'sha256:' + setupSha }] });
+      sendJson(200, { tag_name: 'v9.9.0', name: 'Kubriva 9.9.0', body: 'Тестовое обновление', html_url: 'https://example.invalid/release', assets: [{ name: 'kubriva-setup.exe', browser_download_url: `${base}/asset/setup.exe`, size: setupBytes.length, digest: 'sha256:' + setupSha }] });
     } else if (req.url === '/latest-same.json') {
-      sendJson(200, { tag_name: 'v1.1.0', name: 'Current', assets: [{ name: 'sceneforge-setup.exe', browser_download_url: `${base}/asset/setup.exe`, size: setupBytes.length, digest: 'sha256:' + setupSha }] });
+      sendJson(200, { tag_name: 'v1.2.0', name: 'Current', assets: [{ name: 'kubriva-setup.exe', browser_download_url: `${base}/asset/setup.exe`, size: setupBytes.length, digest: 'sha256:' + setupSha }] });
     } else if (req.url === '/latest-nodigest.json') {
-      sendJson(200, { tag_name: 'v9.9.1', assets: [{ name: 'sceneforge-setup.exe', browser_download_url: `${base}/redirect/setup.exe`, size: setupBytes.length }] });
+      sendJson(200, { tag_name: 'v9.9.1', assets: [{ name: 'kubriva-setup.exe', browser_download_url: `${base}/redirect/setup.exe`, size: setupBytes.length }] });
     } else if (req.url === '/latest-baddigest.json') {
-      sendJson(200, { tag_name: 'v9.9.2', assets: [{ name: 'sceneforge-setup.exe', browser_download_url: `${base}/asset/setup.exe`, size: setupBytes.length, digest: 'sha256:' + '0'.repeat(64) }] });
+      sendJson(200, { tag_name: 'v9.9.2', assets: [{ name: 'kubriva-setup.exe', browser_download_url: `${base}/asset/setup.exe`, size: setupBytes.length, digest: 'sha256:' + '0'.repeat(64) }] });
     } else if (req.url === '/latest-noasset.json') {
       sendJson(200, { tag_name: 'v9.9.3', assets: [] });
     } else if (req.url === '/redirect/setup.exe') {
@@ -1670,14 +1670,14 @@ section('Installer (sceneforge-setup.exe: everything into the chosen folder + al
   try {
     const cu = await runExeAsync(exeSetup, ['--check-update', '--json', '--update-url', updBase + '/latest.json']);
     let cuJ = null; try { cuJ = JSON.parse(cu.stdout); } catch {}
-    check(cu.status === 0 && cu.stderr === '' && cuJ?.ok === true && cuJ.currentVersion === '1.1.0' && cuJ.latestVersion === '9.9.0' && cuJ.updateAvailable === true && cuJ.asset?.name === 'sceneforge-setup.exe' && cuJ.asset?.url === updBase + '/asset/setup.exe' && cuJ.asset?.size === setupBytes.length && cuJ.asset?.digest === 'sha256:' + setupSha && cuJ.notes === 'Тестовое обновление', 'setup --check-update: reports a newer GitHub release (version, asset url/size/digest)', cu.stderr + cu.stdout.slice(0, 300));
+    check(cu.status === 0 && cu.stderr === '' && cuJ?.ok === true && cuJ.currentVersion === '1.2.0' && cuJ.latestVersion === '9.9.0' && cuJ.updateAvailable === true && cuJ.asset?.name === 'kubriva-setup.exe' && cuJ.asset?.url === updBase + '/asset/setup.exe' && cuJ.asset?.size === setupBytes.length && cuJ.asset?.digest === 'sha256:' + setupSha && cuJ.notes === 'Тестовое обновление', 'setup --check-update: reports a newer GitHub release (version, asset url/size/digest)', cu.stderr + cu.stdout.slice(0, 300));
     const cuText = await runExeAsync(exeSetup, ['--check-update', '--update-url', updBase + '/latest.json']);
-    check(cuText.status === 0 && cuText.stdout.includes('Текущая версия: 1.1.0') && cuText.stdout.includes('Доступно обновление: 9.9.0 (sceneforge-setup.exe, ' + setupBytes.length + ' байт)'), 'setup --check-update: human-readable output', cuText.stdout.slice(0, 300));
+    check(cuText.status === 0 && cuText.stdout.includes('Текущая версия: 1.2.0') && cuText.stdout.includes('Доступно обновление: 9.9.0 (kubriva-setup.exe, ' + setupBytes.length + ' байт)'), 'setup --check-update: human-readable output', cuText.stdout.slice(0, 300));
     const cuSame = await runExeAsync(exeSetup, ['--check-update', '--json', '--update-url', updBase + '/latest-same.json']);
     let cuSameJ = null; try { cuSameJ = JSON.parse(cuSame.stdout); } catch {}
-    check(cuSame.status === 0 && cuSameJ?.ok === true && cuSameJ.updateAvailable === false && cuSameJ.latestVersion === '1.1.0', 'setup --check-update: same version -> updateAvailable=false');
+    check(cuSame.status === 0 && cuSameJ?.ok === true && cuSameJ.updateAvailable === false && cuSameJ.latestVersion === '1.2.0', 'setup --check-update: same version -> updateAvailable=false');
     const cuSameT = await runExeAsync(exeSetup, ['--check-update', '--update-url', updBase + '/latest-same.json']);
-    check(cuSameT.status === 0 && cuSameT.stdout.includes('Обновлений нет: установлена последняя версия 1.1.0.'), 'setup --check-update: human output when up to date', cuSameT.stdout.slice(0, 200));
+    check(cuSameT.status === 0 && cuSameT.stdout.includes('Обновлений нет: установлена последняя версия 1.2.0.'), 'setup --check-update: human output when up to date', cuSameT.stdout.slice(0, 200));
     const cu404 = await runExeAsync(exeSetup, ['--check-update', '--json', '--update-url', updBase + '/missing.json']);
     let cu404J = null; try { cu404J = JSON.parse(cu404.stdout); } catch {}
     check(cu404.status === 1 && cu404J?.ok === false && /HTTP 404/.test(cu404J.error), 'setup --check-update: HTTP 404 -> exit 1 with error in JSON', cu404.stderr + cu404.stdout.slice(0, 200));
@@ -1686,7 +1686,7 @@ section('Installer (sceneforge-setup.exe: everything into the chosen folder + al
     const updTarget = path.join(inst, 'upd_target');
     const updRes = await runExeAsync(exeSetup, ['--update', '--dir', updTarget, '--json', '--update-url', updBase + '/latest.json']);
     let updJ = null; try { updJ = JSON.parse(updRes.stdout); } catch {}
-    check(updRes.status === 0 && updRes.stderr === '' && updJ?.ok === true && updJ.updated === true && updJ.updateAvailable === true && updJ.currentVersion === '1.1.0' && updJ.latestVersion === '9.9.0' && updJ.downloadedBytes === setupBytes.length && updJ.install?.ok === true && updJ.install?.files?.length === 15 && fs.existsSync(path.join(updTarget, 'sceneforge.exe')) && fs.existsSync(path.join(updTarget, 'sceneforge-setup.exe')) && fs.readFileSync(path.join(updTarget, 'sceneforge-setup.exe')).equals(setupBytes) && fs.existsSync(path.join(updTarget, 'works', 'sceneforge-mcp.json')), 'setup --update: downloads the new setup, verifies SHA-256, installs it into the target and updates the setup copy', updRes.stderr.slice(0, 200) + ' ' + updRes.stdout.slice(0, 400));
+    check(updRes.status === 0 && updRes.stderr === '' && updJ?.ok === true && updJ.updated === true && updJ.updateAvailable === true && updJ.currentVersion === '1.2.0' && updJ.latestVersion === '9.9.0' && updJ.downloadedBytes === setupBytes.length && updJ.install?.ok === true && updJ.install?.files?.length === 15 && fs.existsSync(path.join(updTarget, 'kubriva.exe')) && fs.existsSync(path.join(updTarget, 'kubriva-setup.exe')) && fs.readFileSync(path.join(updTarget, 'kubriva-setup.exe')).equals(setupBytes) && fs.existsSync(path.join(updTarget, 'works', 'kubriva-mcp.json')), 'setup --update: downloads the new setup, verifies SHA-256, installs it into the target and updates the setup copy', updRes.stderr.slice(0, 200) + ' ' + updRes.stdout.slice(0, 400));
 
     // --update with no newer release: ok, updated=false, nothing downloaded
     const updNone = await runExeAsync(exeSetup, ['--update', '--dir', updTarget, '--json', '--update-url', updBase + '/latest-same.json']);
@@ -1702,22 +1702,22 @@ section('Installer (sceneforge-setup.exe: everything into the chosen folder + al
     // no asset -> clear error; redirect asset URL -> followed
     const updNoAsset = await runExeAsync(exeSetup, ['--update', '--dir', path.join(inst, 'upd_noasset'), '--json', '--update-url', updBase + '/latest-noasset.json']);
     let updNoAssetJ = null; try { updNoAssetJ = JSON.parse(updNoAsset.stdout); } catch {}
-    check(updNoAsset.status === 1 && updNoAssetJ?.ok === false && /нет файла sceneforge-setup\.exe/.test(updNoAssetJ.error), 'setup --update: release without the setup asset -> clear error', updNoAsset.stderr.slice(0, 200) + ' ' + updNoAsset.stdout.slice(0, 200));
+    check(updNoAsset.status === 1 && updNoAssetJ?.ok === false && /нет файла kubriva-setup\.exe/.test(updNoAssetJ.error), 'setup --update: release without the setup asset -> clear error', updNoAsset.stderr.slice(0, 200) + ' ' + updNoAsset.stdout.slice(0, 200));
     const redirTarget = path.join(inst, 'upd_redir');
     const updRedir = await runExeAsync(exeSetup, ['--update', '--dir', redirTarget, '--json', '--update-url', updBase + '/latest-nodigest.json']);
     let updRedirJ = null; try { updRedirJ = JSON.parse(updRedir.stdout); } catch {}
-    check(updRedir.status === 0 && updRedirJ?.ok === true && updRedirJ.updated === true && updRedirJ.latestVersion === '9.9.1' && fs.existsSync(path.join(redirTarget, 'sceneforge.exe')), 'setup --update: follows an HTTP redirect for the asset and works without a digest', updRedir.stderr.slice(0, 200) + ' ' + updRedir.stdout.slice(0, 300));
+    check(updRedir.status === 0 && updRedirJ?.ok === true && updRedirJ.updated === true && updRedirJ.latestVersion === '9.9.1' && fs.existsSync(path.join(redirTarget, 'kubriva.exe')), 'setup --update: follows an HTTP redirect for the asset and works without a digest', updRedir.stderr.slice(0, 200) + ' ' + updRedir.stdout.slice(0, 300));
 
     // self-update: the setup lives INSIDE the target folder and is running from there (rename-self path)
     const selfDir = path.join(inst, 'selfupdate');
-    const selfSetup = path.join(selfDir, 'sceneforge-setup.exe');
+    const selfSetup = path.join(selfDir, 'kubriva-setup.exe');
     const selfInit = await runExeAsync(exeSetup, ['--dir', selfDir, '--silent', '--json']);   // installs the engine + copies the setup into selfDir
-    check(selfInit.status === 0 && fs.existsSync(selfSetup) && fs.existsSync(path.join(selfDir, 'sceneforge.exe')), 'setup self-update: initial install puts sceneforge-setup.exe into the target folder', selfInit.stderr.slice(0, 200) + selfInit.stdout.slice(0, 300));
+    check(selfInit.status === 0 && fs.existsSync(selfSetup) && fs.existsSync(path.join(selfDir, 'kubriva.exe')), 'setup self-update: initial install puts kubriva-setup.exe into the target folder', selfInit.stderr.slice(0, 200) + selfInit.stdout.slice(0, 300));
     const selfRes = await runExeAsync(selfSetup, ['--update', '--existing', selfDir, '--json', '--update-url', updBase + '/latest.json']);
     let selfJ = null; try { selfJ = JSON.parse(selfRes.stdout); } catch {}
-    check(selfRes.status === 0 && selfJ?.ok === true && selfJ.updated === true && fs.existsSync(path.join(selfDir, 'sceneforge.exe')) && fs.existsSync(selfSetup) && fs.readFileSync(selfSetup).equals(setupBytes), 'setup --update: running setup from inside the target folder updates the folder AND replaces its own exe (rename-self)', selfRes.stderr.slice(0, 200) + ' ' + selfRes.stdout.slice(0, 400));
+    check(selfRes.status === 0 && selfJ?.ok === true && selfJ.updated === true && fs.existsSync(path.join(selfDir, 'kubriva.exe')) && fs.existsSync(selfSetup) && fs.readFileSync(selfSetup).equals(setupBytes), 'setup --update: running setup from inside the target folder updates the folder AND replaces its own exe (rename-self)', selfRes.stderr.slice(0, 200) + ' ' + selfRes.stdout.slice(0, 400));
     const selfVer = runExe(selfSetup, ['--version']);
-    check(selfVer.status === 0 && /SceneForge Setup 1\.1\.0/.test(selfVer.stdout) && !fs.existsSync(selfSetup + '.old'), 'setup self-update: next launch cleans up sceneforge-setup.exe.old and the replaced setup still runs', selfVer.stderr);
+    check(selfVer.status === 0 && /Kubriva Setup 1\.2\.0/.test(selfVer.stdout) && !fs.existsSync(selfSetup + '.old'), 'setup self-update: next launch cleans up kubriva-setup.exe.old and the replaced setup still runs', selfVer.stderr);
   } finally {
     try { if (updateSrv.closeAllConnections) updateSrv.closeAllConnections(); } catch {}
     await new Promise((resolve) => updateSrv.close(() => resolve()));
@@ -1725,11 +1725,11 @@ section('Installer (sceneforge-setup.exe: everything into the chosen folder + al
 }
 
 // ---------------------------------------------------------------
-section('Remote MCP connector (sceneforge-connect.exe)');
+section('Remote MCP connector (kubriva-connect.exe)');
 {
   // --- CLI-level checks (no server needed)
   const v = runExe(exeConnect, ['--version']);
-  check(v.status === 0 && /SceneForge Connect 1\.1\.0/.test(v.stdout), 'connect: --version');
+  check(v.status === 0 && /Kubriva Connect 1\.2\.0/.test(v.stdout), 'connect: --version');
   const h = runExe(exeConnect, ['--help']);
   check(h.status === 0 && h.stdout.includes('--console') && h.stdout.includes('--no-tunnel') && h.stdout.includes('--qr') && h.stdout.includes('--token') && h.stdout.includes('--tunnel'), 'connect: --help lists options');
   const bad = runExe(exeConnect, ['--nope']);
@@ -1821,7 +1821,7 @@ section('Remote MCP connector (sceneforge-connect.exe)');
     const ph = await http(base + '/healthz', { method: 'POST' });
     check(ph.status === 405, 'http: POST /healthz -> 405');
     const landing = await http(base + '/');
-    check(landing.status === 200 && /text\/html/.test(landing.headers.get('content-type') || '') && !landing.text.includes(token) && landing.text.includes('SceneForge'), 'http: GET / landing page works and does not leak the token');
+    check(landing.status === 200 && /text\/html/.test(landing.headers.get('content-type') || '') && !landing.text.includes(token) && landing.text.includes('Kubriva'), 'http: GET / landing page works and does not leak the token');
     check((landing.headers.get('content-security-policy') || '').includes("default-src 'none'"), 'http: landing page sends a restrictive CSP');
     const helper = await http(kv.HELPER_URL);
     check(helper.status === 200 && helper.text.includes(kv.MCP_URL) && helper.text.includes('Скопировать URL') && helper.text.includes('No sign-in') && helper.text.includes('Настройки'), 'http: helper page has the MCP URL, copy button and Claude instructions (UTF-8)');
@@ -1840,7 +1840,7 @@ section('Remote MCP connector (sceneforge-connect.exe)');
     const initBody = { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'run_tests', version: '1.0' } } };
     const init = await post(mcpUrl, initBody, { accept: 'application/json, text/event-stream' });
     let ij = null; try { ij = JSON.parse(init.text); } catch {}
-    check(init.status === 200 && /application\/json/.test(init.headers.get('content-type') || '') && ij?.result?.serverInfo?.name === 'sceneforge' && ij?.result?.protocolVersion === '2025-06-18' && (ij?.result?.instructions || '').includes('sceneforge'), 'http mcp: initialize -> JSON with serverInfo, protocolVersion, instructions');
+    check(init.status === 200 && /application\/json/.test(init.headers.get('content-type') || '') && ij?.result?.serverInfo?.name === 'kubriva' && ij?.result?.protocolVersion === '2025-06-18' && (ij?.result?.instructions || '').includes('kubriva'), 'http mcp: initialize -> JSON with serverInfo, protocolVersion, instructions');
     const notif = await post(mcpUrl, { jsonrpc: '2.0', method: 'notifications/initialized' });
     check(notif.status === 202 && notif.text === '', 'http mcp: notification -> 202 with empty body');
     const tl = await post(mcpUrl, { jsonrpc: '2.0', id: 2, method: 'tools/list' });
@@ -1848,7 +1848,7 @@ section('Remote MCP connector (sceneforge-connect.exe)');
     const tools = tj.result?.tools || [];
     const tmap = Object.fromEntries(tools.map(t => [t.name, t]));
     const annOk = tools.length === 13 && tools.every(t => t.annotations && typeof t.annotations.readOnlyHint === 'boolean' && typeof t.annotations.destructiveHint === 'boolean' && t.annotations.openWorldHint === false);
-    check(annOk && tmap.sceneforge_validate?.annotations.readOnlyHint === true && tmap.sceneforge_render?.annotations.readOnlyHint === false && tmap.sceneforge_render?.annotations.destructiveHint === false && tmap.sceneforge_save_work?.annotations.readOnlyHint === false && tmap.sceneforge_save_work?.annotations.destructiveHint === false && tmap.sceneforge_delete_work?.annotations.readOnlyHint === false && tmap.sceneforge_delete_work?.annotations.destructiveHint === true && tmap.sceneforge_list_works?.annotations.readOnlyHint === true && tmap.sceneforge_view_work?.annotations.readOnlyHint === true && tmap.sceneforge_view_work?.annotations.destructiveHint === false, 'http mcp: tools/list -> 13 tools with annotations (readOnlyHint / destructiveHint / openWorldHint)');
+    check(annOk && tmap.kubriva_validate?.annotations.readOnlyHint === true && tmap.kubriva_render?.annotations.readOnlyHint === false && tmap.kubriva_render?.annotations.destructiveHint === false && tmap.kubriva_save_work?.annotations.readOnlyHint === false && tmap.kubriva_save_work?.annotations.destructiveHint === false && tmap.kubriva_delete_work?.annotations.readOnlyHint === false && tmap.kubriva_delete_work?.annotations.destructiveHint === true && tmap.kubriva_list_works?.annotations.readOnlyHint === true && tmap.kubriva_view_work?.annotations.readOnlyHint === true && tmap.kubriva_view_work?.annotations.destructiveHint === false, 'http mcp: tools/list -> 13 tools with annotations (readOnlyHint / destructiveHint / openWorldHint)');
     const getMcp = await http(mcpUrl);
     check(getMcp.status === 405 && /POST/.test(getMcp.headers.get('allow') || ''), 'http mcp: GET -> 405 with Allow header');
     const delMcp = await http(mcpUrl, { method: 'DELETE' });
@@ -1885,19 +1885,19 @@ section('Remote MCP connector (sceneforge-connect.exe)');
     const basic = JSON.parse(fs.readFileSync(path.join(root, 'examples', 'basic.json'), 'utf8'));
     const pistol = JSON.parse(fs.readFileSync(path.join(root, 'examples', 'pistol.json'), 'utf8'));
 
-    const val = await callTool('sceneforge_validate', { scene: basic });
-    check(!val.result?.isError && /^OK:/m.test(textOf(val)) && textOf(val).includes('basic'), 'http mcp: sceneforge_validate accepts a scene object');
+    const val = await callTool('kubriva_validate', { scene: basic });
+    check(!val.result?.isError && /^OK:/m.test(textOf(val)) && textOf(val).includes('basic'), 'http mcp: kubriva_validate accepts a scene object');
     const cyr = { version: 1, name: 'Сцена «Кириллица»', nodes: [{ id: 'c', mesh: 'box' }] };
-    const cv = await callTool('sceneforge_validate', { scene: cyr });
+    const cv = await callTool('kubriva_validate', { scene: cyr });
     check(!cv.result?.isError && textOf(cv).includes('Кириллица'), 'http mcp: UTF-8 Cyrillic survives the JSON-RPC round-trip');
-    const badScene = await callTool('sceneforge_validate', { scene: { version: 1, name: 'bad', nodes: [{ id: 'x', mesh: 'nope' }] } });
+    const badScene = await callTool('kubriva_validate', { scene: { version: 1, name: 'bad', nodes: [{ id: 'x', mesh: 'nope' }] } });
     check(badScene.result?.isError === true && textOf(badScene).length > 10, 'http mcp: invalid scene -> isError result');
-    const docs = await callTool('sceneforge_docs', {});
-    check(textOf(docs).includes('sceneforge-connect.exe') && textOf(docs).includes('Remote-режим'), 'http mcp: docs mention sceneforge-connect.exe and remote mode');
+    const docs = await callTool('kubriva_docs', {});
+    check(textOf(docs).includes('kubriva-connect.exe') && textOf(docs).includes('Remote-режим'), 'http mcp: docs mention kubriva-connect.exe and remote mode');
 
     // Remote-mode render: huge request -> auto-adapted 480x360, response stays under Claude's ~150k chars
     const tR = Date.now();
-    const ren = await callTool('sceneforge_render', { scene: pistol, time: 0.35, width: 1200, height: 900, ssaa: 1 });
+    const ren = await callTool('kubriva_render', { scene: pistol, time: 0.35, width: 1200, height: 900, ssaa: 1 });
     const renChars = JSON.stringify(ren).length;
     const rimgs = imgsOf(ren);
     const rpng = rimgs[0] ? Buffer.from(rimgs[0].data, 'base64') : null;
@@ -1908,7 +1908,7 @@ section('Remote MCP connector (sceneforge-connect.exe)');
 
     // Remote frames: budget shared between frames, still under the limit
     const tF = Date.now();
-    const fr = await callTool('sceneforge_render_frames', { scene: pistol, times: [0.35, 1.2], width: 480, height: 360, ssaa: 1 });
+    const fr = await callTool('kubriva_render_frames', { scene: pistol, times: [0.35, 1.2], width: 480, height: 360, ssaa: 1 });
     const frChars = JSON.stringify(fr).length;
     const fimgs = imgsOf(fr);
     const frinfo = fimgs.map(im => pngInfo(Buffer.from(im.data, 'base64')));
@@ -1916,12 +1916,12 @@ section('Remote MCP connector (sceneforge-connect.exe)');
     check(frChars <= 150000, 'http mcp: remote render_frames result fits Claude limit (~150k chars)', `chars=${frChars}`);
 
     // Small local render: still wrapped with Remote mode note (connect always runs as remote server)
-    const sm = await callTool('sceneforge_render', { scene: basic, width: 128, height: 96, ssaa: 1 });
+    const sm = await callTool('kubriva_render', { scene: basic, width: 128, height: 96, ssaa: 1 });
     const sim = imgsOf(sm)[0];
     check(!sm.result?.isError && pngInfo(Buffer.from(sim.data, 'base64'))?.width === 128 && textOf(sm).includes('Remote mode: image adapted to 128x96'), 'http mcp: small remote render keeps requested size 128x96');
 
     // Concurrency: mcpProcessLine is serialized, all parallel calls succeed
-    const par = await Promise.all([0, 1, 2, 3, 4].map(i => callTool('sceneforge_validate', { scene: { version: 1, name: 'parallel-' + i, nodes: [{ id: 'c', mesh: 'box' }] } })));
+    const par = await Promise.all([0, 1, 2, 3, 4].map(i => callTool('kubriva_validate', { scene: { version: 1, name: 'parallel-' + i, nodes: [{ id: 'c', mesh: 'box' }] } })));
     check(par.every(r => !r.result?.isError && /^OK:/m.test(textOf(r))) && par.map(r => textOf(r).match(/parallel-\d/)?.[0]).join(',') === 'parallel-0,parallel-1,parallel-2,parallel-3,parallel-4', 'http mcp: 5 concurrent tool calls all succeed (serialized MCP core)');
   } catch (e) {
     check(false, 'connect test harness exception', String(e));
@@ -1932,8 +1932,8 @@ section('Remote MCP connector (sceneforge-connect.exe)');
   try { await fetch(`http://127.0.0.1:${srv.kv.PORT}/healthz`, { signal: AbortSignal.timeout(2000) }); } catch { down = true; }
   check(down, 'connect: HTTP server is shut down after exit');
 
-  // --- optional live tunnel check (network dependent): SCENEFORGE_TEST_TUNNEL=1
-  if (process.env.SCENEFORGE_TEST_TUNNEL === '1') {
+  // --- optional live tunnel check (network dependent): KUBRIVA_TEST_TUNNEL=1
+  if (process.env.KUBRIVA_TEST_TUNNEL === '1') {
     let live = null;
     try {
       live = await startConnect(['--port', '0', '--tunnel', 'ssh'], 120000);
@@ -1944,31 +1944,31 @@ section('Remote MCP connector (sceneforge-connect.exe)');
       check(ph.status === 200 && ph.text === 'ok\n', 'connect live: public /healthz reachable through tunnel', `status=${ph.status}`);
       const pi = await post(k.MCP_URL, { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'run_tests', version: '1.0' } } });
       let pj = null; try { pj = JSON.parse(pi.text); } catch {}
-      check(pi.status === 200 && pj?.result?.serverInfo?.name === 'sceneforge', 'connect live: MCP initialize works through the public URL');
+      check(pi.status === 200 && pj?.result?.serverInfo?.name === 'kubriva', 'connect live: MCP initialize works through the public URL');
       const phelp = await http(k.HELPER_URL);
       check(phelp.status === 200 && phelp.text.includes(k.MCP_URL), 'connect live: helper page over public URL shows the public MCP URL');
 
-      // --- mcp-client.exe against the public HTTPS URL (config snippet: { "mcpServers": { "sceneforge": { "url": ... } } })
+      // --- mcp-client.exe against the public HTTPS URL (config snippet: { "mcpServers": { "kubriva": { "url": ... } } })
       const liveCli = path.join(tmp, 'mc_cfg_live.json');
-      fs.writeFileSync(liveCli, JSON.stringify({ mcpServers: { sceneforge: { url: k.MCP_URL, timeout: 60 } } }, null, 2));
-      const linfo = await runExeAsync(exeMcpClient, ['--config', liveCli, '--info', 'sceneforge']);
-      check(linfo.status === 0 && linfo.stdout.includes('Transport: http') && linfo.stdout.includes('Target: ' + k.MCP_URL) && linfo.stdout.includes('Server info: sceneforge 1.1.0') && linfo.stdout.includes('Protocol: 2025-03-26'), 'connect live: mcp-client connects over public HTTPS (WinHTTP + TLS) and reads serverInfo', linfo.stderr.trim());
-      const ltools = await runExeAsync(exeMcpClient, ['--config', liveCli, '--tools', 'sceneforge', '--json']);
+      fs.writeFileSync(liveCli, JSON.stringify({ mcpServers: { kubriva: { url: k.MCP_URL, timeout: 60 } } }, null, 2));
+      const linfo = await runExeAsync(exeMcpClient, ['--config', liveCli, '--info', 'kubriva']);
+      check(linfo.status === 0 && linfo.stdout.includes('Transport: http') && linfo.stdout.includes('Target: ' + k.MCP_URL) && linfo.stdout.includes('Server info: kubriva 1.2.0') && linfo.stdout.includes('Protocol: 2025-03-26'), 'connect live: mcp-client connects over public HTTPS (WinHTTP + TLS) and reads serverInfo', linfo.stderr.trim());
+      const ltools = await runExeAsync(exeMcpClient, ['--config', liveCli, '--tools', 'kubriva', '--json']);
       let ltj = null; try { ltj = JSON.parse(ltools.stdout); } catch {}
       check(ltools.status === 0 && ltj && Array.isArray(ltj.tools) && ltj.tools.length === 13, 'connect live: mcp-client tools/list over HTTPS returns 13 tools', ltools.stderr.trim() + ' ' + ltools.stdout.slice(0, 120));
       const lscene = { version: 1, render: { width: 96, height: 72, ssaa: 1 }, nodes: [{ id: 'b', mesh: { type: 'box' } }] };
       const largs = path.join(tmp, 'mc_args_live.json');
       fs.writeFileSync(largs, JSON.stringify({ scene: lscene }));
       const lout = path.join(tmp, 'mc_out_live');
-      const lren = await runExeAsync(exeMcpClient, ['--config', liveCli, '--call', 'sceneforge', 'sceneforge_render', '--args-file', largs, '--out', lout], { timeout: 180000 });
+      const lren = await runExeAsync(exeMcpClient, ['--config', liveCli, '--call', 'kubriva', 'kubriva_render', '--args-file', largs, '--out', lout], { timeout: 180000 });
       const lpng = pngInfo(fs.existsSync(path.join(lout, 'image_1.png')) ? fs.readFileSync(path.join(lout, 'image_1.png')) : Buffer.alloc(0));
-      check(lren.status === 0 && lren.stdout.includes("Rendered 'untitled'") && lpng && lpng.width === 96 && lpng.height === 72 && lren.stdout.includes('[saved: '), 'connect live: mcp-client sceneforge_render over HTTPS saves the PNG (96x72)', lren.stderr.trim() + ' ' + lren.stdout.slice(0, 160));
-      const lval = await runExeAsync(exeMcpClient, ['--config', liveCli, '--call', 'sceneforge', 'sceneforge_validate', '--args', JSON.stringify({ scene: lscene })]);
+      check(lren.status === 0 && lren.stdout.includes("Rendered 'untitled'") && lpng && lpng.width === 96 && lpng.height === 72 && lren.stdout.includes('[saved: '), 'connect live: mcp-client kubriva_render over HTTPS saves the PNG (96x72)', lren.stderr.trim() + ' ' + lren.stdout.slice(0, 160));
+      const lval = await runExeAsync(exeMcpClient, ['--config', liveCli, '--call', 'kubriva', 'kubriva_validate', '--args', JSON.stringify({ scene: lscene })]);
       check(lval.status === 0 && /^OK: valid scene/m.test(lval.stdout), 'connect live: mcp-client tools/call over HTTPS (validate)', lval.stderr.trim());
       const ltok = k.MCP_URL.split('/')[3];
       const lbad = path.join(tmp, 'mc_cfg_live_bad.json');
-      fs.writeFileSync(lbad, JSON.stringify({ mcpServers: { sceneforge: { url: k.MCP_URL.replace('/' + ltok + '/', '/' + '0'.repeat(32) + '/'), timeout: 30 } } }));
-      const lbadr = await runExeAsync(exeMcpClient, ['--config', lbad, '--info', 'sceneforge']);
+      fs.writeFileSync(lbad, JSON.stringify({ mcpServers: { kubriva: { url: k.MCP_URL.replace('/' + ltok + '/', '/' + '0'.repeat(32) + '/'), timeout: 30 } } }));
+      const lbadr = await runExeAsync(exeMcpClient, ['--config', lbad, '--info', 'kubriva']);
       check(lbadr.status === 1 && /HTTP 404/.test(lbadr.stderr), 'connect live: mcp-client wrong token over HTTPS -> HTTP 404', lbadr.stderr.trim());
     } catch (e) {
       check(false, 'connect live tunnel exception', String(e));
@@ -1978,7 +1978,7 @@ section('Remote MCP connector (sceneforge-connect.exe)');
       check(lc === 0, 'connect live: exits 0 on stdin EOF and stops the tunnel', String(lc));
     }
   } else {
-    console.log('  note live tunnel check skipped (set SCENEFORGE_TEST_TUNNEL=1 to run it)');
+    console.log('  note live tunnel check skipped (set KUBRIVA_TEST_TUNNEL=1 to run it)');
   }
 }
 
@@ -2016,7 +2016,7 @@ section('MCP client (mcp-client.exe)');
 
   // --- CLI basics
   const v = runCli(['--version']);
-  check(v.status === 0 && /MCP Client 1\.1\.0/.test(v.stdout), 'mcp-client: --version');
+  check(v.status === 0 && /MCP Client 1\.2\.0/.test(v.stdout), 'mcp-client: --version');
   const h = runCli(['--help']);
   check(h.status === 0 && ['--config', '--list', '--info', '--tools', '--call', '--out', '--json', '--shot', '--connect', 'mcpServers', 'Streamable HTTP'].every(s => h.stdout.includes(s)), 'mcp-client: --help lists commands, options and the mcpServers config format');
   const unk = runCli(['--nope']);
@@ -2034,13 +2034,13 @@ section('MCP client (mcp-client.exe)');
   check(fs.readFileSync(cli).includes(Buffer.from('Microsoft.Windows.Common-Controls', 'latin1')), 'mcp-client: exe embeds the Win32 manifest (visual styles + DPI awareness)');
   const exChk = runCli(['--config', path.join(root, 'examples', 'mcp_servers.json'), '--list']);
   const exTxt = exChk.stdout.replace(/\r/g, '');
-  check(exChk.status === 0 && /^sceneforge\s+http\s+https:\/\//m.test(exTxt) && /^sceneforge-local\s+stdio\s+.*sceneforge-mcp\.exe/m.test(exTxt) && !/remote-with-token/.test(exTxt), 'mcp-client: examples/mcp_servers.json lists enabled servers and skips the disabled one', exChk.stderr.trim());
+  check(exChk.status === 0 && /^kubriva\s+http\s+https:\/\//m.test(exTxt) && /^kubriva-local\s+stdio\s+.*kubriva-mcp\.exe/m.test(exTxt) && !/remote-with-token/.test(exTxt), 'mcp-client: examples/mcp_servers.json lists enabled servers and skips the disabled one', exChk.stderr.trim());
   const rootCfg = runCli(['--check', '--config', path.join(root, 'mcp_servers.json')]);
   check(rootCfg.status === 0 && /OK: 1 server\(s\)/.test(rootCfg.stdout), 'mcp-client: default mcp_servers.json in the project root passes --check');
   const defCfg = runCli(['--check']);
   check(defCfg.status === 0 && /OK: 1 server\(s\)/.test(defCfg.stdout), 'mcp-client: without --config the default ./mcp_servers.json is used');
   const defList = runCli(['--list']);
-  check(defList.status === 0 && /sceneforge-local\s+stdio\s+.*sceneforge-mcp\.exe --root/.test(defList.stdout.replace(/\r/g, '')), 'mcp-client: default config points to the local headless server');
+  check(defList.status === 0 && /kubriva-local\s+stdio\s+.*kubriva-mcp\.exe --root/.test(defList.stdout.replace(/\r/g, '')), 'mcp-client: default config points to the local headless server');
 
   // --- config parsing ("mcpServers" + OpenCode "mcp")
   const cfgFull = wfile('mc_cfg_full.json', {
@@ -2228,51 +2228,51 @@ section('MCP client (mcp-client.exe)');
   const pngMissing = runCli(['--png-info', path.join(tmp, 'no_such.png')]);
   check(pngMissing.status === 1 && /cannot read/.test(pngMissing.stderr), 'mcp-client png: missing file -> exit 1');
 
-  // --- local stdio server: sceneforge-mcp.exe
+  // --- local stdio server: kubriva-mcp.exe
   const cfgLocal = wfile('mc_cfg_local.json', { mcpServers: { local: { command: exeMcp, args: ['--root', root], timeout: 60 } } });
   const info = runCli(['--config', cfgLocal, '--info', 'local']);
-  check(info.status === 0 && info.stdout.includes('Server: local') && info.stdout.includes('Transport: stdio') && info.stdout.includes('Protocol: 2025-03-26') && info.stdout.includes('Server info: sceneforge 1.1.0') && info.stdout.includes('Capabilities: tools, resources') && info.stdout.includes('Instructions: SceneForge'), 'mcp-client stdio: --info shows transport, protocol, serverInfo, capabilities, instructions', info.stderr.trim());
+  check(info.status === 0 && info.stdout.includes('Server: local') && info.stdout.includes('Transport: stdio') && info.stdout.includes('Protocol: 2025-03-26') && info.stdout.includes('Server info: kubriva 1.2.0') && info.stdout.includes('Capabilities: tools, resources') && info.stdout.includes('Instructions: Kubriva'), 'mcp-client stdio: --info shows transport, protocol, serverInfo, capabilities, instructions', info.stderr.trim());
   const infoJ = runCli(['--config', cfgLocal, '--info', 'local', '--json']);
   let ij = null; try { ij = JSON.parse(infoJ.stdout); } catch {}
-  check(infoJ.status === 0 && ij && ij.server === 'local' && ij.transport === 'stdio' && ij.protocolVersion === '2025-03-26' && ij.serverInfo && ij.serverInfo.name === 'sceneforge' && ij.capabilities && typeof ij.capabilities === 'object' && typeof ij.instructions === 'string', 'mcp-client stdio: --info --json returns structured server info');
+  check(infoJ.status === 0 && ij && ij.server === 'local' && ij.transport === 'stdio' && ij.protocolVersion === '2025-03-26' && ij.serverInfo && ij.serverInfo.name === 'kubriva' && ij.capabilities && typeof ij.capabilities === 'object' && typeof ij.instructions === 'string', 'mcp-client stdio: --info --json returns structured server info');
   const ping = runCli(['--config', cfgLocal, '--ping', 'local']);
   const pingJ = runCli(['--config', cfgLocal, '--ping', 'local', '--json']);
   check(ping.status === 0 && ping.stdout.trim() === 'pong' && pingJ.status === 0 && pingJ.stdout.trim() === '{"ok":true}', 'mcp-client stdio: --ping -> pong / {"ok":true}');
   const toolsTxt = runCli(['--config', cfgLocal, '--tools', 'local']);
   const toolLines = toolsTxt.stdout.replace(/\r/g, '').split('\n').filter(Boolean);
-  check(toolsTxt.status === 0 && toolLines.length === 13 && toolLines[0].startsWith('sceneforge_validate \u2014 ') && toolLines.some(l => l.startsWith('sceneforge_render \u2014 ')) && toolLines.some(l => l.startsWith('sceneforge_save_work \u2014 ')), 'mcp-client stdio: --tools prints one line per tool', toolsTxt.stderr.trim());
+  check(toolsTxt.status === 0 && toolLines.length === 13 && toolLines[0].startsWith('kubriva_validate \u2014 ') && toolLines.some(l => l.startsWith('kubriva_render \u2014 ')) && toolLines.some(l => l.startsWith('kubriva_save_work \u2014 ')), 'mcp-client stdio: --tools prints one line per tool', toolsTxt.stderr.trim());
   const toolsJ = runCli(['--config', cfgLocal, '--tools', 'local', '--json']);
   let tj = null; try { tj = JSON.parse(toolsJ.stdout); } catch {}
   check(toolsJ.status === 0 && tj && tj.server === 'local' && Array.isArray(tj.tools) && tj.tools.length === 13 && tj.tools.every(t => typeof t.name === 'string' && t.inputSchema), 'mcp-client stdio: --tools --json returns 13 tools with inputSchema');
-  const val = runCli(['--config', cfgLocal, '--call', 'local', 'sceneforge_validate', '--args', JSON.stringify({ scene: sceneSmall })]);
-  check(val.status === 0 && /^OK: valid scene 'untitled' — 1 node\(s\)/m.test(val.stdout), 'mcp-client stdio: --call sceneforge_validate -> OK text', val.stderr.trim());
-  const cyr = runCli(['--config', cfgLocal, '--call', 'local', 'sceneforge_validate', '--args', JSON.stringify({ scene: { version: 1, name: 'Сцена «Кириллица»', nodes: [{ id: 'c', mesh: 'box' }] } })]);
+  const val = runCli(['--config', cfgLocal, '--call', 'local', 'kubriva_validate', '--args', JSON.stringify({ scene: sceneSmall })]);
+  check(val.status === 0 && /^OK: valid scene 'untitled' — 1 node\(s\)/m.test(val.stdout), 'mcp-client stdio: --call kubriva_validate -> OK text', val.stderr.trim());
+  const cyr = runCli(['--config', cfgLocal, '--call', 'local', 'kubriva_validate', '--args', JSON.stringify({ scene: { version: 1, name: 'Сцена «Кириллица»', nodes: [{ id: 'c', mesh: 'box' }] } })]);
   check(cyr.status === 0 && cyr.stdout.includes('Кириллица') && cyr.stdout.includes('OK:'), 'mcp-client stdio: UTF-8 Cyrillic round-trips through stdio JSON-RPC');
-  const badVal = runCli(['--config', cfgLocal, '--call', 'local', 'sceneforge_validate', '--args', JSON.stringify({ scene: { version: 1, nodes: [{ id: 'x', mesh: 'nope' }] } })]);
+  const badVal = runCli(['--config', cfgLocal, '--call', 'local', 'kubriva_validate', '--args', JSON.stringify({ scene: { version: 1, nodes: [{ id: 'x', mesh: 'nope' }] } })]);
   check(badVal.status === 1 && badVal.stdout.includes('ERROR') && /isError=true/.test(badVal.stderr), 'mcp-client stdio: tool error result (isError=true) -> exit 1, text still printed');
-  const raw = runCli(['--config', cfgLocal, '--call', 'local', 'sceneforge_validate', '--args', JSON.stringify({ scene: sceneSmall }), '--json']);
+  const raw = runCli(['--config', cfgLocal, '--call', 'local', 'kubriva_validate', '--args', JSON.stringify({ scene: sceneSmall }), '--json']);
   let rj = null; try { rj = JSON.parse(raw.stdout); } catch {}
   check(raw.status === 0 && rj && Array.isArray(rj.content) && rj.content[0].type === 'text' && /^OK:/.test(rj.content[0].text), 'mcp-client stdio: --json prints the raw tools/call result');
-  const docsJ = runCli(['--config', cfgLocal, '--call', 'local', 'sceneforge_docs', '--json']);
+  const docsJ = runCli(['--config', cfgLocal, '--call', 'local', 'kubriva_docs', '--json']);
   let dj = null; try { dj = JSON.parse(docsJ.stdout); } catch {}
-  check(docsJ.status === 0 && dj && dj.content && dj.content[0].text.includes('sceneforge-connect.exe'), 'mcp-client stdio: sceneforge_docs via --call --json');
+  check(docsJ.status === 0 && dj && dj.content && dj.content[0].text.includes('kubriva-connect.exe'), 'mcp-client stdio: kubriva_docs via --call --json');
   const argsFile = wfile('mc_args_render.json', { scene: sceneColor });
   const outLocal = path.join(tmp, 'mc_out_local');
-  const ren = runCli(['--config', cfgLocal, '--call', 'local', 'sceneforge_render', '--args-file', argsFile, '--out', outLocal]);
+  const ren = runCli(['--config', cfgLocal, '--call', 'local', 'kubriva_render', '--args-file', argsFile, '--out', outLocal]);
   const renPng = path.join(outLocal, 'image_1.png');
   const renInfo = pngInfo(fs.existsSync(renPng) ? fs.readFileSync(renPng) : Buffer.alloc(0));
-  check(ren.status === 0 && ren.stdout.includes("Rendered 'untitled'") && ren.stdout.includes('160x120') && ren.stdout.includes(`[saved: ${renPng}]`) && renInfo && renInfo.width === 160 && renInfo.height === 120, 'mcp-client stdio: sceneforge_render -> text + image saved to --out (image_1.png 160x120)', ren.stderr.trim() + ' ' + ren.stdout.slice(0, 150));
+  check(ren.status === 0 && ren.stdout.includes("Rendered 'untitled'") && ren.stdout.includes('160x120') && ren.stdout.includes(`[saved: ${renPng}]`) && renInfo && renInfo.width === 160 && renInfo.height === 120, 'mcp-client stdio: kubriva_render -> text + image saved to --out (image_1.png 160x120)', ren.stderr.trim() + ' ' + ren.stdout.slice(0, 150));
   check(!ren.stdout.includes('iVBORw0KGgo'), 'mcp-client stdio: text mode never dumps base64 image payloads');
   const renDec = decodePng(renPng);
   check(!!renDec && countPx(renDec, (r, g, b) => r > 170 && g > 70 && g < 210 && b < 140) > 200 && countPx(renDec, (r, g, b) => b > r + 25) > 1000, 'mcp-client stdio: saved render PNG contains the orange cube and blue background');
   const outFrames = path.join(tmp, 'mc_out_frames');
   const frArgs = wfile('mc_args_frames.json', { scene: { version: 1, render: { width: 64, height: 64, ssaa: 1 }, nodes: [{ id: 'b', mesh: { type: 'box' } }] }, times: [0, 0.5], width: 64, height: 64, ssaa: 1 });
-  const frames = runCli(['--config', cfgLocal, '--call', 'local', 'sceneforge_render_frames', '--args-file', frArgs, '--out', outFrames]);
+  const frames = runCli(['--config', cfgLocal, '--call', 'local', 'kubriva_render_frames', '--args-file', frArgs, '--out', outFrames]);
   const f1 = pngInfo(fs.existsSync(path.join(outFrames, 'image_1.png')) ? fs.readFileSync(path.join(outFrames, 'image_1.png')) : Buffer.alloc(0));
   const f2 = pngInfo(fs.existsSync(path.join(outFrames, 'image_2.png')) ? fs.readFileSync(path.join(outFrames, 'image_2.png')) : Buffer.alloc(0));
   check(frames.status === 0 && f1 && f2 && f1.width === 64 && f2.width === 64 && frames.stdout.includes('[saved: ' + path.join(outFrames, 'image_1.png') + ']') && frames.stdout.includes('image_2.png'), 'mcp-client stdio: multiple images from render_frames are saved as image_1.png, image_2.png', frames.stderr.trim() + ' ' + frames.stdout.slice(0, 200));
   const outJson = path.join(tmp, 'mc_out_json');
-  const rjOut = runCli(['--config', cfgLocal, '--call', 'local', 'sceneforge_render', '--args-file', wfile('mc_args_small.json', { scene: sceneSmall }), '--json', '--out', outJson]);
+  const rjOut = runCli(['--config', cfgLocal, '--call', 'local', 'kubriva_render', '--args-file', wfile('mc_args_small.json', { scene: sceneSmall }), '--json', '--out', outJson]);
   let rjo = null; try { rjo = JSON.parse(rjOut.stdout); } catch {}
   const rjoPng = pngInfo(fs.existsSync(path.join(outJson, 'image_1.png')) ? fs.readFileSync(path.join(outJson, 'image_1.png')) : Buffer.alloc(0));
   check(rjOut.status === 0 && rjo && rjo.content.some(c => c.type === 'image' && c.mimeType === 'image/png' && c.data.length > 100) && rjoPng && rjoPng.width === 64 && rjoPng.height === 48 && /\[saved: .*image_1\.png\]/.test(rjOut.stderr), 'mcp-client stdio: --json --out returns raw base64 JSON and still saves the PNG');
@@ -2280,22 +2280,22 @@ section('MCP client (mcp-client.exe)');
   const resJ = runCli(['--config', cfgLocal, '--resources', 'local', '--json']);
   let resJJ = null; try { resJJ = JSON.parse(resJ.stdout); } catch {}
   const resTxt = res.stdout.replace(/\r/g, '');
-  check(res.status === 0 && /^sceneforge:\/\/guide\s+SceneForge format guide\s+text\/markdown$/m.test(resTxt) && /^sceneforge:\/\/schema\s+/m.test(resTxt) && resJJ && Array.isArray(resJJ.resources) && resJJ.resources.length === 2, 'mcp-client stdio: --resources lists sceneforge://guide and sceneforge://schema');
-  const guide = runCli(['--config', cfgLocal, '--read', 'local', 'sceneforge://guide']);
-  check(guide.status === 0 && guide.stdout.includes('# SceneForge') && guide.stdout.length > 5000, 'mcp-client stdio: --read sceneforge://guide prints the markdown guide');
-  const schema = runCli(['--config', cfgLocal, '--read', 'local', 'sceneforge://schema']);
+  check(res.status === 0 && /^kubriva:\/\/guide\s+Kubriva format guide\s+text\/markdown$/m.test(resTxt) && /^kubriva:\/\/schema\s+/m.test(resTxt) && resJJ && Array.isArray(resJJ.resources) && resJJ.resources.length === 2, 'mcp-client stdio: --resources lists kubriva://guide and kubriva://schema');
+  const guide = runCli(['--config', cfgLocal, '--read', 'local', 'kubriva://guide']);
+  check(guide.status === 0 && guide.stdout.includes('# Kubriva') && guide.stdout.length > 5000, 'mcp-client stdio: --read kubriva://guide prints the markdown guide');
+  const schema = runCli(['--config', cfgLocal, '--read', 'local', 'kubriva://schema']);
   let sj = null; try { sj = JSON.parse(schema.stdout); } catch {}
-  check(schema.status === 0 && sj && sj.$schema && sj.title, 'mcp-client stdio: --read sceneforge://schema prints valid JSON Schema');
-  const badRes = runCli(['--config', cfgLocal, '--read', 'local', 'sceneforge://nope']);
+  check(schema.status === 0 && sj && sj.$schema && sj.title, 'mcp-client stdio: --read kubriva://schema prints valid JSON Schema');
+  const badRes = runCli(['--config', cfgLocal, '--read', 'local', 'kubriva://nope']);
   check(badRes.status === 1 && /unknown resource uri/.test(badRes.stderr), 'mcp-client stdio: unknown resource -> exit 1 with server message');
   const prompts = runCli(['--config', cfgLocal, '--prompts', 'local', '--json']);
   let pj2 = null; try { pj2 = JSON.parse(prompts.stdout); } catch {}
   check(prompts.status === 0 && pj2 && Array.isArray(pj2.prompts) && pj2.prompts.length === 0, 'mcp-client stdio: --prompts --json works when the server has no prompts');
   const badTool = runCli(['--config', cfgLocal, '--call', 'local', 'no_such_tool', '--args', '{}']);
   check(badTool.status === 1 && /unknown tool 'no_such_tool' \(code -32602\)/.test(badTool.stderr), 'mcp-client stdio: unknown tool -> exit 1 with JSON-RPC error message');
-  const badArgs1 = runCli(['--config', cfgLocal, '--call', 'local', 'sceneforge_validate', '--args', '{bad']);
-  const badArgs2 = runCli(['--config', cfgLocal, '--call', 'local', 'sceneforge_validate', '--args', '[]']);
-  const badArgs3 = runCli(['--config', cfgLocal, '--call', 'local', 'sceneforge_validate', '--args-file', path.join(tmp, 'no_args.json')]);
+  const badArgs1 = runCli(['--config', cfgLocal, '--call', 'local', 'kubriva_validate', '--args', '{bad']);
+  const badArgs2 = runCli(['--config', cfgLocal, '--call', 'local', 'kubriva_validate', '--args', '[]']);
+  const badArgs3 = runCli(['--config', cfgLocal, '--call', 'local', 'kubriva_validate', '--args-file', path.join(tmp, 'no_args.json')]);
   check(badArgs1.status === 1 && /invalid arguments JSON at line 1, col 2/.test(badArgs1.stderr) && badArgs2.status === 1 && /must be a JSON object/.test(badArgs2.stderr) && badArgs3.status === 1 && /cannot read --args-file/.test(badArgs3.stderr), 'mcp-client: invalid --args / --args-file are rejected before connecting');
 
   // --- stdio failure modes
@@ -2450,7 +2450,7 @@ process.stdin.on('data', (d) => {
     check(!!srvReply && srvReply.jsonrpc === '2.0' && srvReply.error && srvReply.error.code === -32601, 'mcp-client fake: server-to-client request (roots/list) is answered with JSON-RPC -32601', flog.slice(0, 200));
   }
 
-  // --- local HTTP server (sceneforge-connect.exe --no-tunnel)
+  // --- local HTTP server (kubriva-connect.exe --no-tunnel)
   const startConnectProc = (args, timeoutMs = 90000) => new Promise((resolve, reject) => {
     const p = spawn(exeConnect, ['--console', ...args], { cwd: root, stdio: ['pipe', 'pipe', 'pipe'] });
     let out = '', err = '', settled = false;
@@ -2479,59 +2479,59 @@ process.stdin.on('data', (d) => {
     hs = await startConnectProc(['--no-tunnel', '--port', '0']);
     const hurl = hs.kv.MCP_URL;
     const htok = hurl.split('/')[3];
-    const cfgHttp = wfile('mc_cfg_http.json', { mcpServers: { sceneforge: { url: hurl, timeout: 30 } } });
+    const cfgHttp = wfile('mc_cfg_http.json', { mcpServers: { kubriva: { url: hurl, timeout: 30 } } });
     check(/^http:\/\/127\.0\.0\.1:\d+\/[0-9a-f]{32}\/mcp$/.test(hurl), 'mcp-client http: local connect server is up', hurl);
     const hl = runCli(['--config', cfgHttp, '--list', '--json']);
     let hlj = null; try { hlj = JSON.parse(hl.stdout); } catch {}
-    check(hl.status === 0 && hlj && hlj.length === 1 && hlj[0].name === 'sceneforge' && hlj[0].transport === 'http' && hlj[0].url === hurl && hlj[0].timeout === 30, 'mcp-client http: --list --json shows transport http and the URL');
-    const hi = runCli(['--config', cfgHttp, '--info', 'sceneforge']);
-    check(hi.status === 0 && hi.stdout.includes('Transport: http') && hi.stdout.includes('Target: ' + hurl) && hi.stdout.includes('Protocol: 2025-03-26') && hi.stdout.includes('Server info: sceneforge 1.1.0'), 'mcp-client http: --info connects to the local Streamable HTTP endpoint and reads serverInfo', hi.stderr.trim() + ' ' + hi.stdout.slice(0, 200));
-    const hp = runCli(['--config', cfgHttp, '--ping', 'sceneforge']);
+    check(hl.status === 0 && hlj && hlj.length === 1 && hlj[0].name === 'kubriva' && hlj[0].transport === 'http' && hlj[0].url === hurl && hlj[0].timeout === 30, 'mcp-client http: --list --json shows transport http and the URL');
+    const hi = runCli(['--config', cfgHttp, '--info', 'kubriva']);
+    check(hi.status === 0 && hi.stdout.includes('Transport: http') && hi.stdout.includes('Target: ' + hurl) && hi.stdout.includes('Protocol: 2025-03-26') && hi.stdout.includes('Server info: kubriva 1.2.0'), 'mcp-client http: --info connects to the local Streamable HTTP endpoint and reads serverInfo', hi.stderr.trim() + ' ' + hi.stdout.slice(0, 200));
+    const hp = runCli(['--config', cfgHttp, '--ping', 'kubriva']);
     check(hp.status === 0 && hp.stdout.trim() === 'pong', 'mcp-client http: --ping', hp.stderr.trim());
-    const ht = runCli(['--config', cfgHttp, '--tools', 'sceneforge', '--json']);
+    const ht = runCli(['--config', cfgHttp, '--tools', 'kubriva', '--json']);
     let htj = null; try { htj = JSON.parse(ht.stdout); } catch {}
-    check(ht.status === 0 && htj && htj.server === 'sceneforge' && Array.isArray(htj.tools) && htj.tools.length === 13, 'mcp-client http: --tools --json returns 13 tools', ht.stderr.trim());
-    const hv = runCli(['--config', cfgHttp, '--call', 'sceneforge', 'sceneforge_validate', '--args', JSON.stringify({ scene: sceneSmall })]);
-    check(hv.status === 0 && /^OK: valid scene 'untitled' — 1 node\(s\)/m.test(hv.stdout), 'mcp-client http: --call sceneforge_validate', hv.stderr.trim());
-    const hd = runCli(['--config', cfgHttp, '--call', 'sceneforge', 'sceneforge_describe', '--args', JSON.stringify({ scene: sceneSmall })]);
-    check(hd.status === 0 && hd.stdout.includes('Scene: untitled') && hd.stdout.includes('Nodes (1):'), 'mcp-client http: --call sceneforge_describe', hd.stderr.trim());
+    check(ht.status === 0 && htj && htj.server === 'kubriva' && Array.isArray(htj.tools) && htj.tools.length === 13, 'mcp-client http: --tools --json returns 13 tools', ht.stderr.trim());
+    const hv = runCli(['--config', cfgHttp, '--call', 'kubriva', 'kubriva_validate', '--args', JSON.stringify({ scene: sceneSmall })]);
+    check(hv.status === 0 && /^OK: valid scene 'untitled' — 1 node\(s\)/m.test(hv.stdout), 'mcp-client http: --call kubriva_validate', hv.stderr.trim());
+    const hd = runCli(['--config', cfgHttp, '--call', 'kubriva', 'kubriva_describe', '--args', JSON.stringify({ scene: sceneSmall })]);
+    check(hd.status === 0 && hd.stdout.includes('Scene: untitled') && hd.stdout.includes('Nodes (1):'), 'mcp-client http: --call kubriva_describe', hd.stderr.trim());
     const hout = path.join(tmp, 'mc_out_http');
-    const hr = runCli(['--config', cfgHttp, '--call', 'sceneforge', 'sceneforge_render', '--args-file', argsFile, '--out', hout]);
+    const hr = runCli(['--config', cfgHttp, '--call', 'kubriva', 'kubriva_render', '--args-file', argsFile, '--out', hout]);
     const hrPng = path.join(hout, 'image_1.png');
     const hrInfo = pngInfo(fs.existsSync(hrPng) ? fs.readFileSync(hrPng) : Buffer.alloc(0));
     const hrDec = decodePng(hrPng);
-    check(hr.status === 0 && hr.stdout.includes("Rendered 'untitled'") && hrInfo && hrInfo.width === 160 && hrInfo.height === 120 && hr.stdout.includes('[saved: ' + hrPng + ']'), 'mcp-client http: sceneforge_render saves image_1.png (160x120)', hr.stderr.trim() + ' ' + hr.stdout.slice(0, 150));
+    check(hr.status === 0 && hr.stdout.includes("Rendered 'untitled'") && hrInfo && hrInfo.width === 160 && hrInfo.height === 120 && hr.stdout.includes('[saved: ' + hrPng + ']'), 'mcp-client http: kubriva_render saves image_1.png (160x120)', hr.stderr.trim() + ' ' + hr.stdout.slice(0, 150));
     check(countPx(hrDec, (r, g, b) => r > 170 && g > 70 && g < 210 && b < 140) > 200 && countPx(hrDec, (r, g, b) => b > r + 25) > 1000, 'mcp-client http: rendered PNG contains the orange cube and blue background');
-    const hrj = runCli(['--config', cfgHttp, '--call', 'sceneforge', 'sceneforge_render', '--args-file', argsFile, '--json']);
+    const hrj = runCli(['--config', cfgHttp, '--call', 'kubriva', 'kubriva_render', '--args-file', argsFile, '--json']);
     let hrjj = null; try { hrjj = JSON.parse(hrj.stdout); } catch {}
     const himg = hrjj && Array.isArray(hrjj.content) ? hrjj.content.find(c => c.type === 'image') : null;
     let hsig = false;
     if (himg && typeof himg.data === 'string') { const b = Buffer.from(himg.data, 'base64'); const bi = pngInfo(b); hsig = b.length > 100 && !!bi && bi.width === 160 && bi.height === 120; }
     check(hrj.status === 0 && hrjj && hrjj.content[0].type === 'text' && himg && himg.mimeType === 'image/png' && hsig, 'mcp-client http: --json returns content[0] text and content[1] base64 PNG image', hrj.stderr.trim());
     const hfrDir = path.join(tmp, 'mc_out_http_frames');
-    const hfr = runCli(['--config', cfgHttp, '--call', 'sceneforge', 'sceneforge_render_frames', '--args-file', frArgs, '--out', hfrDir]);
+    const hfr = runCli(['--config', cfgHttp, '--call', 'kubriva', 'kubriva_render_frames', '--args-file', frArgs, '--out', hfrDir]);
     const hf1 = readPng(path.join(hfrDir, 'image_1.png'));
     const hf2 = readPng(path.join(hfrDir, 'image_2.png'));
     check(hfr.status === 0 && hf1 && hf2 && hf1.width === 64 && hf2.width === 64, 'mcp-client http: render_frames saves image_1.png and image_2.png', hfr.stderr.trim() + ' ' + hfr.stdout.slice(0, 200));
-    const hres = runCli(['--config', cfgHttp, '--resources', 'sceneforge', '--json']);
+    const hres = runCli(['--config', cfgHttp, '--resources', 'kubriva', '--json']);
     let hresj = null; try { hresj = JSON.parse(hres.stdout); } catch {}
     check(hres.status === 0 && hresj && Array.isArray(hresj.resources) && hresj.resources.length === 2, 'mcp-client http: --resources --json lists 2 resources', hres.stderr.trim());
-    const hg = runCli(['--config', cfgHttp, '--read', 'sceneforge', 'sceneforge://guide']);
-    check(hg.status === 0 && hg.stdout.includes('# SceneForge'), 'mcp-client http: --read sceneforge://guide', hg.stderr.trim());
-    const hpr = runCli(['--config', cfgHttp, '--prompts', 'sceneforge', '--json']);
+    const hg = runCli(['--config', cfgHttp, '--read', 'kubriva', 'kubriva://guide']);
+    check(hg.status === 0 && hg.stdout.includes('# Kubriva'), 'mcp-client http: --read kubriva://guide', hg.stderr.trim());
+    const hpr = runCli(['--config', cfgHttp, '--prompts', 'kubriva', '--json']);
     let hprj = null; try { hprj = JSON.parse(hpr.stdout); } catch {}
     check(hpr.status === 0 && hprj && Array.isArray(hprj.prompts) && hprj.prompts.length === 0, 'mcp-client http: --prompts --json works for a server without prompts', hpr.stderr.trim());
-    const cfgHttpBad = wfile('mc_cfg_http_bad.json', { mcpServers: { sceneforge: { url: hurl.replace('/' + htok + '/', '/' + '0'.repeat(32) + '/'), timeout: 15 } } });
-    const hbad = runCli(['--config', cfgHttpBad, '--info', 'sceneforge']);
+    const cfgHttpBad = wfile('mc_cfg_http_bad.json', { mcpServers: { kubriva: { url: hurl.replace('/' + htok + '/', '/' + '0'.repeat(32) + '/'), timeout: 15 } } });
+    const hbad = runCli(['--config', cfgHttpBad, '--info', 'kubriva']);
     check(hbad.status === 1 && /initialize failed: HTTP 404/.test(hbad.stderr), 'mcp-client http: wrong token -> exit 1, HTTP 404', hbad.stderr.trim());
     const ghttpPng = path.join(tmp, 'mc_gui_http.png');
-    const ghttp = runCli(['--config', cfgHttp, '--connect', '*', '--run', 'sceneforge_render', '--args-file', argsFile, '--shot', ghttpPng, '--width', '1180', '--height', '760'], { timeout: 90000 });
+    const ghttp = runCli(['--config', cfgHttp, '--connect', '*', '--run', 'kubriva_render', '--args-file', argsFile, '--shot', ghttpPng, '--width', '1180', '--height', '760'], { timeout: 90000 });
     const ghttpDec = decodePng(ghttpPng);
-    check(ghttp.status === 0 && !!ghttpDec && countPx(ghttpDec, (r, g, b) => r > 170 && g > 70 && g < 210 && b < 140) > 10000 && countPx(ghttpDec, (r, g, b) => b > r + 25) > 80000, 'mcp-client gui over http: --connect * --run sceneforge_render shows the rendered PNG preview in the screenshot', ghttp.stderr.trim());
+    check(ghttp.status === 0 && !!ghttpDec && countPx(ghttpDec, (r, g, b) => r > 170 && g > 70 && g < 210 && b < 140) > 10000 && countPx(ghttpDec, (r, g, b) => b > r + 25) > 80000, 'mcp-client gui over http: --connect * --run kubriva_render shows the rendered PNG preview in the screenshot', ghttp.stderr.trim());
     const hcode = await stopConnectProc(hs);
     hs = null;
     check(hcode === 0, 'mcp-client http: connect --console exits 0 on stdin EOF after serving mcp-client', String(hcode));
-    const hclosed = runCli(['--config', cfgHttp, '--info', 'sceneforge']);
+    const hclosed = runCli(['--config', cfgHttp, '--info', 'kubriva']);
     check(hclosed.status === 1 && /initialize failed: WinHttp(SendRequest|ReceiveResponse|QueryDataAvailable) failed: .*\(\d+\)/.test(hclosed.stderr), 'mcp-client http: closed port -> exit 1 with a WinHTTP error', hclosed.stderr.trim());
   } finally {
     if (hs) await stopConnectProc(hs);
@@ -2547,13 +2547,13 @@ process.stdin.on('data', (d) => {
     check(!!g1d && countPx(g1d, (r, g, b) => r > 235 && g > 235 && b > 235) > 10000 && countPx(g1d, (r, g, b) => r < 40 && g < 40 && b < 50) > 1000, 'mcp-client gui: empty window shows light UI chrome and a dark preview area');
 
     const shotRun = path.join(tmp, 'mc_gui_run.png');
-    const g2 = runCli(['--config', cfgLocal, '--connect', '*', '--run', 'sceneforge_render', '--args-file', argsFile, '--shot', shotRun, '--width', '1180', '--height', '760'], { timeout: 90000 });
+    const g2 = runCli(['--config', cfgLocal, '--connect', '*', '--run', 'kubriva_render', '--args-file', argsFile, '--shot', shotRun, '--width', '1180', '--height', '760'], { timeout: 90000 });
     const g2d = decodePng(shotRun);
     const o1 = countPx(g1d, (r, g, b) => r > 170 && g > 70 && g < 210 && b < 140);
     const o2 = countPx(g2d, (r, g, b) => r > 170 && g > 70 && g < 210 && b < 140);
     const b1 = countPx(g1d, (r, g, b) => b > r + 25);
     const b2 = countPx(g2d, (r, g, b) => b > r + 25);
-    check(g2.status === 0 && !!g2d && o2 > o1 + 5000 && b2 > b1 + 40000, 'mcp-client gui: --connect * --run sceneforge_render renders the PNG preview (orange cube + blue background appear in the screenshot)', `status=${g2.status} orange ${o1}->${o2} blue ${b1}->${b2} ${g2.stderr.trim()}`);
+    check(g2.status === 0 && !!g2d && o2 > o1 + 5000 && b2 > b1 + 40000, 'mcp-client gui: --connect * --run kubriva_render renders the PNG preview (orange cube + blue background appear in the screenshot)', `status=${g2.status} orange ${o1}->${o2} blue ${b1}->${b2} ${g2.stderr.trim()}`);
 
     const shotBad = path.join(tmp, 'mc_gui_badcfg.png');
     const g3 = runCli(['--config', wfile('mc_gui_bad.json', '{"mcpServers": {"x": '), '--shot', shotBad], { timeout: 60000 });
@@ -2654,7 +2654,7 @@ process.stdin.on('data', (d) => {
       const init = seq[0] || { headers: {}, params: {} };
       const hdr = init.headers || {};
       check((hdr.accept || '').includes('application/json') && (hdr.accept || '').includes('text/event-stream') && (hdr['content-type'] || '').includes('application/json') && hdr.authorization === 'Bearer tok-123' && hdr['x-test'] === 'yes' && hdr['x-custom'] === 'hello', 'mcp-client http mock: Accept (both types), Content-Type, Authorization Bearer (token) and custom headers are sent', JSON.stringify({ a: hdr.accept, auth: hdr.authorization, t: hdr['x-test'], c: hdr['x-custom'] }));
-      check(hdr['mcp-session-id'] === undefined && hdr['mcp-protocol-version'] === undefined && init.params.protocolVersion === '2025-03-26' && init.params.clientInfo && init.params.clientInfo.name === 'mcp-client' && init.params.clientInfo.version === '1.1.0', 'mcp-client http mock: initialize has no session/protocol headers and announces 2025-03-26 + clientInfo');
+      check(hdr['mcp-session-id'] === undefined && hdr['mcp-protocol-version'] === undefined && init.params.protocolVersion === '2025-03-26' && init.params.clientInfo && init.params.clientInfo.name === 'mcp-client' && init.params.clientInfo.version === '1.2.0', 'mcp-client http mock: initialize has no session/protocol headers and announces 2025-03-26 + clientInfo');
       const note = seq[1] || { headers: {} };
       check(note.headers['mcp-session-id'] === 'sess-abc' && note.headers['mcp-protocol-version'] === '2025-06-18', 'mcp-client http mock: following requests carry Mcp-Session-Id and MCP-Protocol-Version', JSON.stringify({ s: note.headers['mcp-session-id'], v: note.headers['mcp-protocol-version'] }));
 

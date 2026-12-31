@@ -4,7 +4,7 @@
 
 namespace sf {
 
-// Startup options for the GUI application (sceneforge-gui.exe).
+// Startup options for the GUI application (kubriva-gui.exe).
 struct GuiOptions {
     std::string scenePath;           // scene file to open at startup (empty = look for an example / built-in)
     std::string clip;                // start with this clip (empty = timeline / autoplay)
@@ -16,7 +16,7 @@ struct GuiOptions {
     int width = 1180, height = 800;  // initial client size
     std::string shotPath;            // if set: render a frame, save PNG, exit (automation)
     int shotFrames = 4;              // frames drawn before the automated screenshot
-    const Scene* presetScene = nullptr;  // open this scene instead of a file (used by `sceneforge view`)
+    const Scene* presetScene = nullptr;  // open this scene instead of a file (used by `kubriva view`)
     bool noDialogs = false;          // never show modal message boxes (automation)
     // AI works tabs (one .sfwork.json file per work in the selected works folder)
     std::string worksDir;            // --works <dir>: override the works folder (not saved to settings)

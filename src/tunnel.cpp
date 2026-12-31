@@ -1,4 +1,4 @@
-// SceneForge — public tunnel manager (cloudflared quick tunnel / localhost.run over OpenSSH).
+// Kubriva — public tunnel manager (cloudflared quick tunnel / localhost.run over OpenSSH).
 #include "tunnel.hpp"
 
 #ifndef WIN32_LEAN_AND_MEAN
@@ -268,7 +268,7 @@ struct AttemptState {
 
 std::string findCloudflared(const std::string& explicitPath, const std::string& exeDir) {
     if (!explicitPath.empty()) return fileExistsW(toWide(explicitPath)) ? explicitPath : std::string();
-    std::string env = envVar(L"SCENEFORGE_CLOUDFLARED");
+    std::string env = envVar(L"KUBRIVA_CLOUDFLARED");
     if (!env.empty() && fileExistsW(toWide(env))) return env;
     if (!exeDir.empty()) {
         const std::wstring dir = toWide(exeDir);
@@ -282,7 +282,7 @@ std::string findCloudflared(const std::string& explicitPath, const std::string& 
 
 std::string findSsh(const std::string& explicitPath) {
     if (!explicitPath.empty()) return fileExistsW(toWide(explicitPath)) ? explicitPath : std::string();
-    std::string env = envVar(L"SCENEFORGE_SSH");
+    std::string env = envVar(L"KUBRIVA_SSH");
     if (!env.empty() && fileExistsW(toWide(env))) return env;
     wchar_t winDir[MAX_PATH];
     if (GetWindowsDirectoryW(winDir, MAX_PATH) > 0) {

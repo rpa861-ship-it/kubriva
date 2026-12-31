@@ -1,4 +1,4 @@
-// SceneForge — math primitives (header-only)
+// Kubriva — math primitives (header-only)
 #pragma once
 #include <cmath>
 #include <cstdint>

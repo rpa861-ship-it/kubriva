@@ -1,4 +1,4 @@
-// SceneForge — GLB (glTF 2.0 binary) export and import
+// Kubriva — GLB (glTF 2.0 binary) export and import
 #include "scene.hpp"
 #include "anim.hpp"
 #include <cstdio>
@@ -205,8 +205,8 @@ bool exportGlbFile(const Scene& scene, const std::string& absPath, float fps, st
         lj.set("type", ltype);
         Json lc = Json::array(); lc.push(Json(node.lightColor.x)); lc.push(Json(node.lightColor.y)); lc.push(Json(node.lightColor.z));
         lj.set("color", lc);
-        // Units: KHR_lights_punctual uses lux for directional and candela for point/spot; SceneForge intensity is
-        // exported as-is (artistic units, matching what the SceneForge renderer displays).
+        // Units: KHR_lights_punctual uses lux for directional and candela for point/spot; Kubriva intensity is
+        // exported as-is (artistic units, matching what the Kubriva renderer displays).
         lj.set("intensity", Json(std::max(0.0f, node.lightIntensity)));
         if (node.lightType == LightType::Spot) {
             float outer = clampf(node.lightAngle, 1.0f, 90.0f) * DEG2RAD;
@@ -308,7 +308,7 @@ bool exportGlbFile(const Scene& scene, const std::string& absPath, float fps, st
     Json doc = Json::object();
     Json asset = Json::object();
     asset.set("version", "2.0");
-    asset.set("generator", "SceneForge 1.0");
+    asset.set("generator", "Kubriva 1.0");
     doc.set("asset", asset);
     doc.set("scene", 0);
     Json scenes = Json::array();

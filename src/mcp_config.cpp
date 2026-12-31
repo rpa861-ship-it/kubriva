@@ -1,4 +1,4 @@
-// SceneForge — MCP config JSON builders and the universal "sceneforge-mcp.json" config.
+// Kubriva — MCP config JSON builders and the universal "kubriva-mcp.json" config.
 #include "mcp_config.hpp"
 #include "json.hpp"
 
@@ -70,10 +70,10 @@ bool endsWithNoCase(const std::string& s, const std::string& suffix) {
 
 }  // namespace
 
-std::string mcpConfigFileName() { return "sceneforge-mcp.json"; }
+std::string mcpConfigFileName() { return "kubriva-mcp.json"; }
 
 std::string mcpConfigAltFileName(int i) {
-    return i == 0 ? std::string("sceneforge-mcp.json") : ("sceneforge-mcp-" + std::to_string(i) + ".json");
+    return i == 0 ? std::string("kubriva-mcp.json") : ("kubriva-mcp-" + std::to_string(i) + ".json");
 }
 
 bool mcpIsUniversalConfigFile(const std::string& file) {
@@ -86,7 +86,8 @@ bool mcpIsUniversalConfigFile(const std::string& file) {
     JsonError je;
     if (!parseJson(text, j, je) || !j.isObject()) return false;
     const Json* f = j.get("format");
-    return f && f->isString() && f->str == "sceneforge.mcp";
+    // Also recognize configs generated before the rename ("sceneforge.mcp").
+    return f && f->isString() && (f->str == "kubriva.mcp" || f->str == "sceneforge.mcp");
 }
 
 std::string mcpFindUniversalConfig(const std::string& dir) {
@@ -109,7 +110,7 @@ std::string mcpServersConfigJson(const std::string& root, const std::string& wor
     srv.set("cwd", root);
     srv.set("timeout", 120);
     Json servers = Json::object();
-    servers.set("sceneforge", srv);
+    servers.set("kubriva", srv);
     Json j = Json::object();
     j.set("mcpServers", servers);
     return j.dump(2) + "\n";
@@ -123,7 +124,7 @@ std::string mcpOpencodeConfigJson(const std::string& root, const std::string& wo
     entry.set("command", cmd);
     entry.set("enabled", true);
     Json mcp = Json::object();
-    mcp.set("sceneforge", entry);
+    mcp.set("kubriva", entry);
     Json j = Json::object();
     j.set("mcp", mcp);
     return j.dump(2) + "\n";
@@ -131,12 +132,12 @@ std::string mcpOpencodeConfigJson(const std::string& root, const std::string& wo
 
 std::string mcpUniversalConfigJson(const std::string& root, const std::string& worksDir, const std::string& mcpExe) {
     Json j = Json::object();
-    j.set("format", "sceneforge.mcp");
+    j.set("format", "kubriva.mcp");
     j.set("version", 1);
-    j.set("generatedBy", "SceneForge");
+    j.set("generatedBy", "Kubriva");
     j.set("worksDir", worksDir);
     j.set("root", root);
-    // mcpServers.sceneforge (mcp-client / Claude Desktop / Cursor)
+    // mcpServers.kubriva (mcp-client / Claude Desktop / Cursor)
     {
         Json args = Json::array();
         args.push("--root"); args.push(root); args.push("--works"); args.push(worksDir);
@@ -146,10 +147,10 @@ std::string mcpUniversalConfigJson(const std::string& root, const std::string& w
         srv.set("cwd", root);
         srv.set("timeout", 120);
         Json servers = Json::object();
-        servers.set("sceneforge", srv);
+        servers.set("kubriva", srv);
         j.set("mcpServers", servers);
     }
-    // mcp.sceneforge (OpenCode)
+    // mcp.kubriva (OpenCode)
     {
         Json cmd = Json::array();
         cmd.push(mcpExe); cmd.push("--root"); cmd.push(root); cmd.push("--works"); cmd.push(worksDir);
@@ -158,7 +159,7 @@ std::string mcpUniversalConfigJson(const std::string& root, const std::string& w
         entry.set("command", cmd);
         entry.set("enabled", true);
         Json mcp = Json::object();
-        mcp.set("sceneforge", entry);
+        mcp.set("kubriva", entry);
         j.set("mcp", mcp);
     }
     return j.dump(2) + "\n";
@@ -212,7 +213,7 @@ bool mcpRemoveUniversalConfigs(const std::string& dirIn, std::vector<std::string
         std::error_code e2;
         if (!it->is_regular_file(e2)) continue;
         std::string low = lowerAscii(it->path().filename().u8string());
-        if (low.rfind("sceneforge-mcp", 0) != 0 || !endsWithNoCase(low, ".json")) continue;
+        if (low.rfind("kubriva-mcp", 0) != 0 || !endsWithNoCase(low, ".json")) continue;
         if (mcpIsUniversalConfigFile(it->path().u8string())) victims.push_back(it->path());
     }
     for (const auto& v : victims) {

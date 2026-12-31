@@ -1,5 +1,5 @@
-// SceneForge — headless MCP application (no window, no OpenGL, stdio JSON-RPC only).
-// Build target: sceneforge-mcp.exe
+// Kubriva — headless MCP application (no window, no OpenGL, stdio JSON-RPC only).
+// Build target: kubriva-mcp.exe
 #include "mcp.hpp"
 #include "works.hpp"
 #include "json.hpp"
@@ -16,30 +16,30 @@ using namespace sf;
 
 static void printUsage(FILE* f) {
     std::fprintf(f,
-        "sceneforge-mcp — SceneForge MCP-сервер (headless: без окна и OpenGL)\n"
+        "kubriva-mcp — Kubriva MCP-сервер (headless: без окна и OpenGL)\n"
         "\n"
         "Использование:\n"
-        "  sceneforge-mcp [--root <dir>] [--works <dir>]   запустить MCP-сервер (JSON-RPC 2.0 по stdio)\n"
+        "  kubriva-mcp [--root <dir>] [--works <dir>]   запустить MCP-сервер (JSON-RPC 2.0 по stdio)\n"
         "      --root <dir>                  рабочая папка для относительных путей (по умолчанию текущая)\n"
-        "      --works <dir>                 папка работ ИИ (по умолчанию: env SCENEFORGE_WORKS, затем\n"
-        "                                    sceneforge-gui.settings.json рядом с exe — та же, что выбрана в GUI)\n"
-        "      --settings <file>             файл настроек с \"worksDir\" (по умолчанию sceneforge-gui.settings.json)\n"
-        "  sceneforge-mcp --list-tools       напечатать список инструментов и выйти\n"
-        "  sceneforge-mcp --check            самопроверка (initialize + tools/list) без stdio\n"
-        "  sceneforge-mcp --version          версия\n"
-        "  sceneforge-mcp --help             эта справка\n"
+        "      --works <dir>                 папка работ ИИ (по умолчанию: env KUBRIVA_WORKS, затем\n"
+        "                                    kubriva-gui.settings.json рядом с exe — та же, что выбрана в GUI)\n"
+        "      --settings <file>             файл настроек с \"worksDir\" (по умолчанию kubriva-gui.settings.json)\n"
+        "  kubriva-mcp --list-tools       напечатать список инструментов и выйти\n"
+        "  kubriva-mcp --check            самопроверка (initialize + tools/list) без stdio\n"
+        "  kubriva-mcp --version          версия\n"
+        "  kubriva-mcp --help             эта справка\n"
         "\n"
-        "Инструменты: sceneforge_docs, sceneforge_schema, sceneforge_new_scene, sceneforge_validate,\n"
-        "sceneforge_describe, sceneforge_render, sceneforge_render_frames, sceneforge_export_glb,\n"
-        "sceneforge_save_work, sceneforge_list_works, sceneforge_load_work, sceneforge_view_work,\n"
-        "sceneforge_delete_work.\n"
-        "Ресурсы: sceneforge://guide, sceneforge://schema, sceneforge://works, sceneforge://works/<id>.\n"
+        "Инструменты: kubriva_docs, kubriva_schema, kubriva_new_scene, kubriva_validate,\n"
+        "kubriva_describe, kubriva_render, kubriva_render_frames, kubriva_export_glb,\n"
+        "kubriva_save_work, kubriva_list_works, kubriva_load_work, kubriva_view_work,\n"
+        "kubriva_delete_work.\n"
+        "Ресурсы: kubriva://guide, kubriva://schema, kubriva://works, kubriva://works/<id>.\n"
         "\n"
-        "Работа ИИ = один файл <id>.sfwork.json в папке работ (сцена + миниатюра). sceneforge_save_work\n"
-        "сохраняет сцену/анимацию, sceneforge_list_works / sceneforge_load_work / sceneforge_delete_work\n"
-        "управляют работами; в sceneforge-gui.exe они показываются вкладками с превью.\n"
+        "Работа ИИ = один файл <id>.sfwork.json в папке работ (сцена + миниатюра). kubriva_save_work\n"
+        "сохраняет сцену/анимацию, kubriva_list_works / kubriva_load_work / kubriva_delete_work\n"
+        "управляют работами; в kubriva-gui.exe они показываются вкладками с превью.\n"
         "\n"
-        "Пример подключения (MCP-клиент): command = путь к sceneforge-mcp.exe, args = [\"--root\", <папка проекта>].\n");
+        "Пример подключения (MCP-клиент): command = путь к kubriva-mcp.exe, args = [\"--root\", <папка проекта>].\n");
 }
 
 static bool isHelp(const std::string& a) { return a == "--help" || a == "-h" || a == "help" || a == "/?"; }
@@ -54,14 +54,14 @@ int main(int argc, char** argv) {
     for (int i = 1; i < argc; i++) {
         std::string a = argv[i];
         if (a == "--root" || a == "-r") {
-            if (i + 1 >= argc) { std::fprintf(stderr, "sceneforge-mcp: missing value for %s\n", a.c_str()); return 1; }
+            if (i + 1 >= argc) { std::fprintf(stderr, "kubriva-mcp: missing value for %s\n", a.c_str()); return 1; }
             root = argv[++i];
         } else if (a == "--works" || a == "-w") {
-            if (i + 1 >= argc) { std::fprintf(stderr, "sceneforge-mcp: missing value for %s\n", a.c_str()); return 1; }
+            if (i + 1 >= argc) { std::fprintf(stderr, "kubriva-mcp: missing value for %s\n", a.c_str()); return 1; }
             works = argv[++i];
             worksSet = true;
         } else if (a == "--settings") {
-            if (i + 1 >= argc) { std::fprintf(stderr, "sceneforge-mcp: missing value for %s\n", a.c_str()); return 1; }
+            if (i + 1 >= argc) { std::fprintf(stderr, "kubriva-mcp: missing value for %s\n", a.c_str()); return 1; }
             settings = argv[++i];
             worksSet = true;
         } else if (a == "--list-tools") mode = Mode::ListTools;
@@ -69,12 +69,12 @@ int main(int argc, char** argv) {
         else if (a == "--version" || a == "-V") mode = Mode::Version;
         else if (isHelp(a)) mode = Mode::Help;
         else {
-            std::fprintf(stderr, "sceneforge-mcp: unknown option '%s' (see --help)\n", a.c_str());
+            std::fprintf(stderr, "kubriva-mcp: unknown option '%s' (see --help)\n", a.c_str());
             return 1;
         }
     }
     if (mode == Mode::Help) { printUsage(stdout); return 0; }
-    if (mode == Mode::Version) { std::printf("SceneForge MCP " SF_VERSION " (headless)\n"); return 0; }
+    if (mode == Mode::Version) { std::printf("Kubriva MCP " SF_VERSION " (headless)\n"); return 0; }
     if (worksSet) mcpSetWorksDir(worksResolveDir(works, settings));
     if (mode == Mode::ListTools) {
         Json res = mcpListTools(root, nullptr);

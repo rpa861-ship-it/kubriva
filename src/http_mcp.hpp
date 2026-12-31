@@ -1,5 +1,5 @@
-// SceneForge — local HTTP server exposing the MCP core over Streamable HTTP (stateless, JSON responses).
-// Used by sceneforge-connect.exe (remote connector for Claude and other hosted MCP clients).
+// Kubriva — local HTTP server exposing the MCP core over Streamable HTTP (stateless, JSON responses).
+// Used by kubriva-connect.exe (remote connector for Claude and other hosted MCP clients).
 // Endpoints (token is a secret path segment, no OAuth / no auth headers):
 //   POST   /<token>/mcp   - MCP JSON-RPC (Streamable HTTP; notifications -> 202; GET -> 405; DELETE -> 200)
 //   GET    /<token>/      - mobile helper page (big "copy MCP URL" button + instructions)

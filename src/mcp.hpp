@@ -8,7 +8,7 @@ namespace sf {
 // Optional hook for embedding host-specific tools into the MCP server (used by the GUI app).
 struct McpHost {
     void* user = nullptr;
-    std::string serverName = "sceneforge";
+    std::string serverName = "kubriva";
     std::string serverVersion = SF_VERSION;
     std::string instructions;
     // Return a JSON array of extra tool descriptors (name/description/inputSchema); may be null/undefined.
@@ -32,7 +32,7 @@ Json mcpListTools(const std::string& rootDir, McpHost* host = nullptr);
 Json mcpInitialize(const std::string& protocolVersion, McpHost* host = nullptr);
 
 // Optional output-size policy for image tools. Disabled by default (local clients get full renders).
-// The remote connector (sceneforge-connect.exe) enables it so each tool result stays under the
+// The remote connector (kubriva-connect.exe) enables it so each tool result stays under the
 // character limit of hosted clients such as Claude (resolutions are adapted, PNGs are compressed).
 struct McpRenderPolicy {
     bool enabled = false;
@@ -43,7 +43,7 @@ struct McpRenderPolicy {
 void mcpSetRenderPolicy(const McpRenderPolicy& policy);
 
 // Folder for saved AI works (one .sfwork.json file per work). When never set, it is resolved
-// dynamically: env SCENEFORGE_WORKS > settings file (see works.hpp).
+// dynamically: env KUBRIVA_WORKS > settings file (see works.hpp).
 void mcpSetWorksDir(const std::string& dir, bool isSet = true);
 
 }  // namespace sf

@@ -1,8 +1,8 @@
 {
   "mcpServers": {
-    "sceneforge-local": {
-      "command": "D:\\AI\\projects\\sceneforge\\build\\sceneforge-mcp.exe",
-      "args": ["--root", "D:\\AI\\projects\\sceneforge"],
+    "kubriva-local": {
+      "command": "D:\\AI\\projects\\kubriva\\build\\kubriva-mcp.exe",
+      "args": ["--root", "D:\\AI\\projects\\kubriva"],
       "timeout": 120
     }
   }

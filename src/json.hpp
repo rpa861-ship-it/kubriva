@@ -1,4 +1,4 @@
-// SceneForge — minimal JSON value, parser and serializer (no external deps)
+// Kubriva — minimal JSON value, parser and serializer (no external deps)
 #pragma once
 #include <string>
 #include <vector>

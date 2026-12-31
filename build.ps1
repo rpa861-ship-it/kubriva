@@ -1,18 +1,18 @@
-# SceneForge build script (uses w64devkit g++ from D:\AI\tools, no installs to C:)
+# Kubriva build script (uses w64devkit g++ from D:\AI\tools, no installs to C:)
 # Builds six executables in build\ :
-#   sceneforge.exe         - CLI: validate / info / render / export / new / view / mcp / work (save/list/show/delete AI works)
-#   sceneforge-mcp.exe     - headless MCP server for AI agents (no window, no OpenGL, stdio JSON-RPC only;
-#                            sceneforge_save_work/list_works/load_work/delete_work -> one .sfwork.json per work)
-#   sceneforge-gui.exe     - GUI application (Win32 window + OpenGL 3.3 preview, menus, timeline, PNG/GLB export,
+#   kubriva.exe         - CLI: validate / info / render / export / new / view / mcp / work (save/list/show/delete AI works)
+#   kubriva-mcp.exe     - headless MCP server for AI agents (no window, no OpenGL, stdio JSON-RPC only;
+#                            kubriva_save_work/list_works/load_work/delete_work -> one .sfwork.json per work)
+#   kubriva-gui.exe     - GUI application (Win32 window + OpenGL 3.3 preview, menus, timeline, PNG/GLB export,
 #                            AI works tabs at the top: open/delete works, first-run works folder picker;
 #                            with --mcp the same live window is controlled by an AI agent over stdio)
-#   sceneforge-connect.exe - public MCP connector window for Claude (phone/web) and other remote-MCP clients:
+#   kubriva-connect.exe - public MCP connector window for Claude (phone/web) and other remote-MCP clients:
 #                            local Streamable HTTP MCP server + public HTTPS tunnel + URL, QR code, instructions
 #                            (also supports --console, --no-tunnel, --qr <text>)
 #   mcp-client.exe         - universal MCP client: reads "mcpServers" JSON config (remote url / local command+args),
 #                            lists tools/resources/prompts, calls tools, shows text/JSON/PNG; CLI commands + Win32 GUI
-#   sceneforge-setup.exe   - standalone installer: embeds the five programs + examples + schema + docs and writes
-#                            everything (plus GUI settings and MCP configs: sceneforge-mcp.json, mcp_servers.json,
+#   kubriva-setup.exe   - standalone installer: embeds the five programs + examples + schema + docs and writes
+#                            everything (plus GUI settings and MCP configs: kubriva-mcp.json, mcp_servers.json,
 #                            opencode.json) into a folder chosen by the user; GUI window or --silent CLI
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -41,13 +41,13 @@ function Build-Target($name, $sources, $extraFlags) {
 }
 
 # 1) CLI (includes the interactive viewer, so it links the GUI libraries too)
-Build-Target "sceneforge.exe" (@($core) + @((Join-Path $srcDir "main.cpp"), (Join-Path $srcDir "viewer.cpp"))) $guiLibs
+Build-Target "kubriva.exe" (@($core) + @((Join-Path $srcDir "main.cpp"), (Join-Path $srcDir "viewer.cpp"))) $guiLibs
 
 # 2) Headless MCP server: no GUI sources, no user32/gdi32/opengl32
-Build-Target "sceneforge-mcp.exe" (@($core) + @((Join-Path $srcDir "main_mcp.cpp"))) @()
+Build-Target "kubriva-mcp.exe" (@($core) + @((Join-Path $srcDir "main_mcp.cpp"))) @()
 
 # 3) GUI application (Windows GUI subsystem: no console window; stdio still works when redirected or via AttachConsole)
-Build-Target "sceneforge-gui.exe" (@($core) + @((Join-Path $srcDir "viewer.cpp"), (Join-Path $srcDir "main_gui.cpp"))) (@("-mwindows") + $guiLibs)
+Build-Target "kubriva-gui.exe" (@($core) + @((Join-Path $srcDir "viewer.cpp"), (Join-Path $srcDir "main_gui.cpp"))) (@("-mwindows") + $guiLibs)
 
 # 4) Public MCP connector for Claude (window with URL / QR / instructions; HTTP server + tunnel; --console mode)
 $connectSrc = @("qrcode.cpp", "http_mcp.cpp", "tunnel.cpp", "connect_console.cpp", "connect_gui.cpp", "main_connect.cpp") | ForEach-Object { Join-Path $srcDir $_ }
@@ -62,12 +62,12 @@ if (Test-Path $windres) {
         if ($LASTEXITCODE -ne 0) { Write-Error "windres failed for connect.rc (exit $LASTEXITCODE)"; exit $LASTEXITCODE }
     } finally { Pop-Location }
 } else {
-    Write-Host "windres.exe not found - building sceneforge-connect.exe without manifest (classic controls)"
+    Write-Host "windres.exe not found - building kubriva-connect.exe without manifest (classic controls)"
     $connectRes = $null
 }
 $connectObjs = @()
 if ($connectRes -and (Test-Path $connectRes)) { $connectObjs += $connectRes }
-Build-Target "sceneforge-connect.exe" (@($core) + @($connectSrc) + $connectObjs) $connectLibs
+Build-Target "kubriva-connect.exe" (@($core) + @($connectSrc) + $connectObjs) $connectLibs
 
 # 5) Universal MCP client (config "mcpServers": remote Streamable HTTP url + local stdio command; CLI + GUI)
 $mcpClientSrc = @("mcp_client.cpp", "mcp_transport.cpp", "mcp_image.cpp", "mcp_client_cli.cpp", "mcp_client_gui.cpp", "main_mcp_client.cpp") | ForEach-Object { Join-Path $srcDir $_ }
@@ -90,8 +90,8 @@ Build-Target "mcp-client.exe" (@((Join-Path $srcDir "json.cpp"), (Join-Path $src
 # 6) Standalone installer: embeds all five programs + examples + schema + docs as RCDATA resources and writes
 #    everything (programs, docs, GUI settings, works folder, MCP configs) into a folder chosen by the user.
 $setupItems = @(
-    @(201, "sceneforge.exe"), @(202, "sceneforge-mcp.exe"), @(203, "sceneforge-gui.exe"),
-    @(204, "sceneforge-connect.exe"), @(205, "mcp-client.exe"),
+    @(201, "kubriva.exe"), @(202, "kubriva-mcp.exe"), @(203, "kubriva-gui.exe"),
+    @(204, "kubriva-connect.exe"), @(205, "mcp-client.exe"),
     @(210, "examples\basic.json"), @(211, "examples\animation.json"), @(212, "examples\mcp_servers.json"),
     @(213, "examples\pistol.json"), @(214, "examples\product.json"), @(215, "examples\robot.json"),
     @(216, "examples\showcase.json"),
@@ -118,10 +118,10 @@ if (Test-Path $windres) {
     & $windres -i $rcPath -o $setupRes -O coff
     if ($LASTEXITCODE -ne 0) { Write-Error "windres failed for setup_payload.rc (exit $LASTEXITCODE)"; exit $LASTEXITCODE }
 } else {
-    Write-Host "windres.exe not found - building sceneforge-setup.exe without embedded payload (files are taken next to the installer)"
+    Write-Host "windres.exe not found - building kubriva-setup.exe without embedded payload (files are taken next to the installer)"
 }
 $setupSrc = @("json.cpp", "mcp_config.cpp", "installer.cpp") | ForEach-Object { Join-Path $srcDir $_ }
 $setupObjs = @()
 if ($setupRes -and (Test-Path $setupRes)) { $setupObjs += $setupRes }
 # WinHTTP is used by the "Обновление" button / --check-update / --update (GitHub Releases over HTTPS).
-Build-Target "sceneforge-setup.exe" (@($setupSrc) + $setupObjs) (@("-mwindows", "-luser32", "-lgdi32", "-lcomctl32", "-lshell32", "-lole32", "-lwinhttp"))
+Build-Target "kubriva-setup.exe" (@($setupSrc) + $setupObjs) (@("-mwindows", "-luser32", "-lgdi32", "-lcomctl32", "-lshell32", "-lole32", "-lwinhttp"))

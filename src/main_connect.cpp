@@ -1,6 +1,6 @@
-// SceneForge Connect — entry point: starts the local MCP HTTP server + public tunnel and shows
-// everything needed to connect SceneForge to Claude (phone/web) as a custom connector.
-// Build target: sceneforge-connect.exe (Windows GUI subsystem, -mwindows; --console works from terminals).
+// Kubriva Connect — entry point: starts the local MCP HTTP server + public tunnel and shows
+// everything needed to connect Kubriva to Claude (phone/web) as a custom connector.
+// Build target: kubriva-connect.exe (Windows GUI subsystem, -mwindows; --console works from terminals).
 #include "connect.hpp"
 #include "http_mcp.hpp"
 #include "mcp.hpp"
@@ -68,7 +68,7 @@ std::string exeDirUtf8() {
     return argFromWide(p.c_str());
 }
 
-// Project root: parent of build\ when it looks like the SceneForge project (has examples\ or schema\), else exe dir.
+// Project root: parent of build\ when it looks like the Kubriva project (has examples\ or schema\), else exe dir.
 std::string defaultRoot() {
     std::string dir = exeDirUtf8();
     if (dir.empty()) return ".";
@@ -108,23 +108,23 @@ std::string generateToken() {
 
 void printUsage(FILE* f) {
     std::fprintf(f,
-        "sceneforge-connect — публичный MCP-коннектор SceneForge для Claude (телефон/веб) и других remote-MCP клиентов\n"
+        "kubriva-connect — публичный MCP-коннектор Kubriva для Claude (телефон/веб) и других remote-MCP клиентов\n"
         "\n"
         "Программа сама поднимает локальный MCP-сервер (Streamable HTTP), публичный HTTPS-туннель и показывает\n"
         "готовый URL, QR-код и пошаговую инструкцию для добавления кастомного коннектора в Claude.\n"
         "\n"
         "Использование:\n"
-        "  sceneforge-connect [options]            открыть окно (URL, QR, кнопки копирования, инструкция, статистика)\n"
-        "  sceneforge-connect --console [options]  без окна: печатает MCP_URL=..., HELPER_URL=..., READY и ждёт EOF stdin\n"
-        "  sceneforge-connect --qr <text>          напечатать QR-код (ASCII) для текста и выйти\n"
-        "  sceneforge-connect --version | --help\n"
+        "  kubriva-connect [options]            открыть окно (URL, QR, кнопки копирования, инструкция, статистика)\n"
+        "  kubriva-connect --console [options]  без окна: печатает MCP_URL=..., HELPER_URL=..., READY и ждёт EOF stdin\n"
+        "  kubriva-connect --qr <text>          напечатать QR-код (ASCII) для текста и выйти\n"
+        "  kubriva-connect --version | --help\n"
         "\n"
         "Опции:\n"
         "  --port <n>            локальный порт (по умолчанию 18765; при занятости берётся следующий свободный)\n"
         "  --root <dir>          рабочая папка MCP-инструментов (по умолчанию корень проекта рядом с build\\)\n"
-        "  --works <dir>         папка работ ИИ для sceneforge_save_work/list/delete (по умолчанию: env SCENEFORGE_WORKS,\n"
-        "                        затем sceneforge-gui.settings.json — та же папка, что выбрана в sceneforge-gui.exe)\n"
-        "  --settings <file>     файл настроек с \"worksDir\" (по умолчанию sceneforge-gui.settings.json)\n"
+        "  --works <dir>         папка работ ИИ для kubriva_save_work/list/delete (по умолчанию: env KUBRIVA_WORKS,\n"
+        "                        затем kubriva-gui.settings.json — та же папка, что выбрана в kubriva-gui.exe)\n"
+        "  --settings <file>     файл настроек с \"worksDir\" (по умолчанию kubriva-gui.settings.json)\n"
         "  --token <str>         свой секретный токен (8..64 символа [A-Za-z0-9_-]); по умолчанию случайные 128 бит\n"
         "  --tunnel <name>       auto (по умолчанию: ssh localhost.run, при неудаче cloudflared) | cloudflared | ssh | none\n"
         "  --no-tunnel           не поднимать туннель (то же, что --tunnel none): только локальный URL\n"
@@ -181,7 +181,7 @@ int main(int argc, char** argv) {
         const std::string& a = args[i];
         auto need = [&](const char* name) -> std::string {
             if (i + 1 >= args.size()) {
-                std::fprintf(stderr, "sceneforge-connect: missing value for %s\n", name);
+                std::fprintf(stderr, "kubriva-connect: missing value for %s\n", name);
                 std::exit(1);
             }
             return args[++i];
@@ -195,7 +195,7 @@ int main(int argc, char** argv) {
             char* end = nullptr;
             long p = std::strtol(v.c_str(), &end, 10);
             if (end == v.c_str() || *end != '\0' || p < 0 || p > 65535) {
-                std::fprintf(stderr, "sceneforge-connect: invalid --port '%s' (expected 0..65535)\n", v.c_str());
+                std::fprintf(stderr, "kubriva-connect: invalid --port '%s' (expected 0..65535)\n", v.c_str());
                 return 1;
             }
             o.port = (int)p;
@@ -209,21 +209,21 @@ int main(int argc, char** argv) {
         else if (a == "--cloudflared") o.cloudflaredPath = need("--cloudflared");
         else if (a == "--ssh") o.sshPath = need("--ssh");
         else if (!a.empty() && a[0] == '-' && a != "-") {
-            std::fprintf(stderr, "sceneforge-connect: unknown option '%s' (see --help)\n", a.c_str());
+            std::fprintf(stderr, "kubriva-connect: unknown option '%s' (see --help)\n", a.c_str());
             return 1;
         } else {
-            std::fprintf(stderr, "sceneforge-connect: unexpected argument '%s' (see --help)\n", a.c_str());
+            std::fprintf(stderr, "kubriva-connect: unexpected argument '%s' (see --help)\n", a.c_str());
             return 1;
         }
     }
 
     if (showHelp) { printUsage(stdout); return 0; }
-    if (showVersion) { std::printf("SceneForge Connect " SF_VERSION "\n"); return 0; }
+    if (showVersion) { std::printf("Kubriva Connect " SF_VERSION "\n"); return 0; }
 
     if (qrMode) {
         QrCode qr;
         if (!qrEncode(qrText, qr)) {
-            std::fprintf(stderr, "sceneforge-connect: text too long for QR (max 213 bytes, version 10-M)\n");
+            std::fprintf(stderr, "kubriva-connect: text too long for QR (max 213 bytes, version 10-M)\n");
             return 1;
         }
         std::string ascii = qrToAscii(qr, 4);
@@ -239,11 +239,11 @@ int main(int argc, char** argv) {
         o.token = "00000000000000000000000000000000";
 #endif
     } else if (!httpTokenValid(o.token)) {
-        std::fprintf(stderr, "sceneforge-connect: invalid --token (use 8..64 characters: letters, digits, '_' or '-')\n");
+        std::fprintf(stderr, "kubriva-connect: invalid --token (use 8..64 characters: letters, digits, '_' or '-')\n");
         return 1;
     }
     if (o.provider != "auto" && o.provider != "cloudflared" && o.provider != "ssh" && o.provider != "none") {
-        std::fprintf(stderr, "sceneforge-connect: invalid --tunnel '%s' (expected: auto, cloudflared, ssh, none)\n", o.provider.c_str());
+        std::fprintf(stderr, "kubriva-connect: invalid --tunnel '%s' (expected: auto, cloudflared, ssh, none)\n", o.provider.c_str());
         return 1;
     }
     if (!rootSet || o.root.empty()) o.root = defaultRoot();

@@ -1,4 +1,4 @@
-// SceneForge — QR Code generator (byte mode, ECC level M, versions 1..10).
+// Kubriva — QR Code generator (byte mode, ECC level M, versions 1..10).
 // Self-contained: bitstream, Reed-Solomon over GF(256), module placement, mask selection.
 #include "qrcode.hpp"
 #include <algorithm>

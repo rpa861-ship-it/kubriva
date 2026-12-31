@@ -1,4 +1,4 @@
-// SceneForge — software 3D renderer: z-buffer rasterizer, PBR-lite shading, shadow maps, SSAA
+// Kubriva — software 3D renderer: z-buffer rasterizer, PBR-lite shading, shadow maps, SSAA
 #include "render.hpp"
 #include "anim.hpp"
 #include <cmath>

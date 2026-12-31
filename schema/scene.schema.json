@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://sceneforge.local/schema/scene.schema.json",
-  "title": "SceneForge scene (version 1)",
-  "description": "Декларативное описание 3D-сцены для движка SceneForge. Все поля опциональны, кроме указанных как required. Служебные ключи, начинающиеся с '$' или '_', а также 'description', 'comment', 'title' игнорируются загрузчиком и могут использоваться для комментариев. Полное руководство: AGENTS.md / sceneforge_docs в MCP.",
+  "$id": "https://kubriva.local/schema/scene.schema.json",
+  "title": "Kubriva scene (version 1)",
+  "description": "Декларативное описание 3D-сцены для движка Kubriva. Все поля опциональны, кроме указанных как required. Служебные ключи, начинающиеся с '$' или '_', а также 'description', 'comment', 'title' игнорируются загрузчиком и могут использоваться для комментариев. Полное руководство: AGENTS.md / kubriva_docs в MCP.",
   "type": "object",
   "additionalProperties": false,
   "patternProperties": {

@@ -1,4 +1,4 @@
-// SceneForge — scene data model
+// Kubriva — scene data model
 #pragma once
 #include "math.hpp"
 #include "json.hpp"

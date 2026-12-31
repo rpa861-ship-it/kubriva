@@ -1,4 +1,4 @@
-﻿// SceneForge — CLI entry point
+﻿// Kubriva — CLI entry point
 #include "scene.hpp"
 #include "anim.hpp"
 #include "render.hpp"
@@ -126,12 +126,12 @@ static bool parseVec3Arg(const std::string& s, Vec3& out) {
 
 static void printHelp() {
     std::printf(
-        "SceneForge — декларативный 3D-движок для ИИ (сцена = JSON, движок = C++)\n"
+        "Kubriva — декларативный 3D-движок для ИИ (сцена = JSON, движок = C++)\n"
         "\n"
         "Использование:\n"
-        "  sceneforge validate <scene.json>            проверить сцену (ошибки с путями и подсказками)\n"
-        "  sceneforge info <scene.json>                краткая сводка по сцене\n"
-        "  sceneforge render <scene.json> [опции]      отрендерить кадр(ы) в PNG (софтверный рендерер)\n"
+        "  kubriva validate <scene.json>            проверить сцену (ошибки с путями и подсказками)\n"
+        "  kubriva info <scene.json>                краткая сводка по сцене\n"
+        "  kubriva render <scene.json> [опции]      отрендерить кадр(ы) в PNG (софтверный рендерер)\n"
         "      -o <out.png>        выходной файл (по умолчанию render.png)\n"
         "      --time <t>          время анимации в секундах (по умолчанию 0)\n"
         "      --clip <name>       играть только указанный клип (--time = локальное время клипа)\n"
@@ -142,19 +142,19 @@ static void printHelp() {
         "      --frames t1,t2,...  отрендерить несколько моментов времени\n"
         "      --sheet <out.png>   контактный лист (сетка кадров) для --frames\n"
         "      --cols <N>          число колонок в контактном листе\n"
-        "  sceneforge export <scene.json> -o <out.glb> экспорт в glTF 2.0 binary (.glb), анимации запекаются\n"
+        "  kubriva export <scene.json> -o <out.glb> экспорт в glTF 2.0 binary (.glb), анимации запекаются\n"
         "      --fps <N>           частота запекания анимации (по умолчанию 30)\n"
-        "  sceneforge new <template> [-o file.json]    создать стартовую сцену (basic, product, animation, empty)\n"
-        "  sceneforge view <scene.json>                GUI-окно (OpenGL 3.3, то же, что sceneforge-gui.exe)\n"
-        "  sceneforge work save <scene.json> [--title <name>] [--id <id>] [--kind scene|animation|auto] [--no-preview]\n"
+        "  kubriva new <template> [-o file.json]    создать стартовую сцену (basic, product, animation, empty)\n"
+        "  kubriva view <scene.json>                GUI-окно (OpenGL 3.3, то же, что kubriva-gui.exe)\n"
+        "  kubriva work save <scene.json> [--title <name>] [--id <id>] [--kind scene|animation|auto] [--no-preview]\n"
         "      сохранить работу ИИ: один файл <id>.sfwork.json в папке работ (сцена + миниатюра);\n"
-        "      --works <dir> | --settings <file> (по умолчанию: env SCENEFORGE_WORKS, затем настройки GUI)\n"
-        "  sceneforge work list [--json]               список работ в папке работ\n"
-        "  sceneforge work delete <id|title|file>      удалить работу (удаляет её файл из папки)\n"
-        "  sceneforge work mcp [--json]                записать универсальный MCP-конфиг sceneforge-mcp.json в папку работ\n"
-        "  sceneforge mcp [--root <dir>] [--works <dir>] [--settings <file>]  MCP-сервер по stdio\n"
-        "  (отдельные программы: sceneforge-mcp.exe — headless MCP для ИИ, sceneforge-gui.exe — окно + --mcp)\n"
-        "  sceneforge help | version\n"
+        "      --works <dir> | --settings <file> (по умолчанию: env KUBRIVA_WORKS, затем настройки GUI)\n"
+        "  kubriva work list [--json]               список работ в папке работ\n"
+        "  kubriva work delete <id|title|file>      удалить работу (удаляет её файл из папки)\n"
+        "  kubriva work mcp [--json]                записать универсальный MCP-конфиг kubriva-mcp.json в папку работ\n"
+        "  kubriva mcp [--root <dir>] [--works <dir>] [--settings <file>]  MCP-сервер по stdio\n"
+        "  (отдельные программы: kubriva-mcp.exe — headless MCP для ИИ, kubriva-gui.exe — окно + --mcp)\n"
+        "  kubriva help | version\n"
         "\n"
         "Формат сцены: schema/scene.schema.json, примеры: examples/, руководство для ИИ: AGENTS.md\n");
 }
@@ -292,12 +292,12 @@ static Json workInfoJson(const WorkInfo& w) {
 static int runWorkCommand(const std::vector<std::string>& args) {
     const char* usage =
         "usage:\n"
-        "  sceneforge work save <scene.json> [--title <name>] [--id <id>] [--kind scene|animation|auto] [--no-preview] [--new]\n"
-        "  sceneforge work list [--json]\n"
-        "  sceneforge work show <id|title|file>\n"
-        "  sceneforge work delete <id|title|file>\n"
-        "  sceneforge work mcp [--json]                 записать универсальный MCP-конфиг в папку работ\n"
-        "  options: --works <dir> | --settings <file>   (default: env SCENEFORGE_WORKS, then GUI settings)\n";
+        "  kubriva work save <scene.json> [--title <name>] [--id <id>] [--kind scene|animation|auto] [--no-preview] [--new]\n"
+        "  kubriva work list [--json]\n"
+        "  kubriva work show <id|title|file>\n"
+        "  kubriva work delete <id|title|file>\n"
+        "  kubriva work mcp [--json]                 записать универсальный MCP-конфиг в папку работ\n"
+        "  options: --works <dir> | --settings <file>   (default: env KUBRIVA_WORKS, then GUI settings)\n";
     if (args.size() < 2) { std::fprintf(stderr, "%s", usage); return 1; }
     const std::string& sub = args[1];
     std::string works, settings, title, id, kind = "auto";
@@ -307,7 +307,7 @@ static int runWorkCommand(const std::vector<std::string>& args) {
     for (size_t i = 2; i < args.size(); i++) {
         const std::string& a = args[i];
         auto need = [&](const char* name) -> std::string {
-            if (i + 1 >= args.size()) { std::fprintf(stderr, "sceneforge work: missing value for %s\n", name); std::exit(1); }
+            if (i + 1 >= args.size()) { std::fprintf(stderr, "kubriva work: missing value for %s\n", name); std::exit(1); }
             return args[++i];
         };
         if (a == "--works" || a == "-w") works = need("--works");
@@ -319,12 +319,12 @@ static int runWorkCommand(const std::vector<std::string>& args) {
         else if (a == "--no-preview") preview = false;
         else if (a == "--new" || a == "--no-overwrite") overwrite = false;
         else if (a == "--json") jsonOut = true;
-        else if (!a.empty() && a[0] == '-' && a != "-") { std::fprintf(stderr, "sceneforge work: unknown option '%s'\n", a.c_str()); return 1; }
+        else if (!a.empty() && a[0] == '-' && a != "-") { std::fprintf(stderr, "kubriva work: unknown option '%s'\n", a.c_str()); return 1; }
         else pos.push_back(a);
     }
     std::string dir = worksResolveDir(works, settings);
     auto noDir = [&]() {
-        std::fprintf(stderr, "no works folder: pass --works <dir>, set SCENEFORGE_WORKS, or choose a folder on first launch of sceneforge-gui.exe\n");
+        std::fprintf(stderr, "no works folder: pass --works <dir>, set KUBRIVA_WORKS, or choose a folder on first launch of kubriva-gui.exe\n");
         return 1;
     };
     if (sub == "save") {
@@ -378,9 +378,9 @@ static int runWorkCommand(const std::vector<std::string>& args) {
             return 0;
         }
         std::printf("Universal MCP config: %s\n", cfgPath.c_str());
-        std::printf("MCP server 'sceneforge': %s --root <project> --works <works folder>\n", worksMcpExePath().c_str());
+        std::printf("MCP server 'kubriva': %s --root <project> --works <works folder>\n", worksMcpExePath().c_str());
         std::printf("Clients: mcp-client.exe / Claude Desktop / Cursor read \"mcpServers\"; OpenCode reads \"mcp\".\n");
-        std::printf("Check: mcp-client --config \"%s\" --tools sceneforge\n", cfgPath.c_str());
+        std::printf("Check: mcp-client --config \"%s\" --tools kubriva\n", cfgPath.c_str());
         return 0;
     }
     if (sub == "list") {
@@ -435,7 +435,7 @@ int main(int argc, char** argv) {
     for (int i = 1; i < argc; i++) args.push_back(argv[i]);
     if (args.empty() || args[0] == "help" || args[0] == "--help" || args[0] == "-h") { printHelp(); return args.empty() ? 1 : 0; }
     const std::string& cmd = args[0];
-    if (cmd == "version") { std::printf("SceneForge " SF_VERSION "\n"); return 0; }
+    if (cmd == "version") { std::printf("Kubriva " SF_VERSION "\n"); return 0; }
 
     if (cmd == "work") return runWorkCommand(args);
 
@@ -452,7 +452,7 @@ int main(int argc, char** argv) {
     }
 
     if (cmd == "new") {
-        if (args.size() < 2) { std::fprintf(stderr, "usage: sceneforge new <basic|product|animation|empty> [-o file.json]\n"); return 1; }
+        if (args.size() < 2) { std::fprintf(stderr, "usage: kubriva new <basic|product|animation|empty> [-o file.json]\n"); return 1; }
         const std::string& tpl = args[1];
         const char* content = nullptr;
         if (tpl == "basic") content = kTemplateBasic;
@@ -469,7 +469,7 @@ int main(int argc, char** argv) {
     }
 
     if (cmd != "validate" && cmd != "info" && cmd != "render" && cmd != "export" && cmd != "view") {
-        std::fprintf(stderr, "unknown command '%s' (see sceneforge help)\n", cmd.c_str());
+        std::fprintf(stderr, "unknown command '%s' (see kubriva help)\n", cmd.c_str());
         return 1;
     }
     if (args.size() < 2) {
@@ -517,7 +517,7 @@ int main(int argc, char** argv) {
             else if (a == "--frames") { if (!parseFloatList(next("--frames"), frames)) { std::fprintf(stderr, "bad --frames list\n"); return 1; } haveFrames = true; }
             else if (a == "--sheet") sheet = next("--sheet");
             else if (a == "--cols") cols = std::atoi(next("--cols").c_str());
-            else { std::fprintf(stderr, "unknown option '%s' (see sceneforge help)\n", a.c_str()); return 1; }
+            else { std::fprintf(stderr, "unknown option '%s' (see kubriva help)\n", a.c_str()); return 1; }
         }
         LoadResult r = loadSceneFromFile(scenePath);
         if (!r.ok) { printDiags(r); return 2; }
@@ -615,7 +615,7 @@ int main(int argc, char** argv) {
             else if (a == "--fps" && i + 1 < args.size()) fps = (float)std::atof(args[++i].c_str());
             else { std::fprintf(stderr, "unknown option '%s'\n", a.c_str()); return 1; }
         }
-        if (out.empty()) { std::fprintf(stderr, "usage: sceneforge export <scene.json> -o out.glb [--fps 30]\n"); return 1; }
+        if (out.empty()) { std::fprintf(stderr, "usage: kubriva export <scene.json> -o out.glb [--fps 30]\n"); return 1; }
         LoadResult r = loadSceneFromFile(scenePath);
         if (!r.ok) { printDiags(r); return 2; }
         std::string err;
@@ -629,6 +629,6 @@ int main(int argc, char** argv) {
         for (const auto& d : r.diags) std::printf("%s\n", d.toString().c_str());
         return runViewer(r.scene);
     }
-    std::fprintf(stderr, "unknown command '%s' (see sceneforge help)\n", cmd.c_str());
+    std::fprintf(stderr, "unknown command '%s' (see kubriva help)\n", cmd.c_str());
     return 1;
 }

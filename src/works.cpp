@@ -1,4 +1,4 @@
-// SceneForge — AI works library (one self-contained .sfwork.json file per work).
+// Kubriva — AI works library (one self-contained .sfwork.json file per work).
 #include "works.hpp"
 #include "mcp_config.hpp"
 #include "mcp_image.hpp"
@@ -135,23 +135,23 @@ std::string worksDefaultSettingsPath() {
     DWORD n = GetModuleFileNameW(nullptr, buf, 4095);
     if (n > 0 && n < 4095) {
         buf[n] = 0;
-        fs::path p = fs::path(buf).parent_path() / L"sceneforge-gui.settings.json";
+        fs::path p = fs::path(buf).parent_path() / L"kubriva-gui.settings.json";
         return p.u8string();
     }
 #endif
-    return "sceneforge-gui.settings.json";
+    return "kubriva-gui.settings.json";
 }
 
 std::string worksSettingsPath(const std::string& cliSettings) {
     if (!cliSettings.empty()) return cliSettings;
-    const char* env = std::getenv("SCENEFORGE_SETTINGS");
+    const char* env = std::getenv("KUBRIVA_SETTINGS");
     if (env && *env) return std::string(env);
     return worksDefaultSettingsPath();
 }
 
 std::string worksResolveDir(const std::string& cliWorks, const std::string& cliSettings) {
     if (!cliWorks.empty()) return cliWorks;
-    const char* envW = std::getenv("SCENEFORGE_WORKS");
+    const char* envW = std::getenv("KUBRIVA_WORKS");
     if (envW && *envW) return std::string(envW);
     std::string dir;
     worksLoadSettings(worksSettingsPath(cliSettings), dir);
@@ -260,8 +260,8 @@ std::string worksMcpConfigPath(const std::string& worksDir) {
 
 std::string worksMcpExePath() {
     fs::path d = currentExeDir();
-    if (d.empty()) return "sceneforge-mcp.exe";
-    return (d / "sceneforge-mcp.exe").u8string();
+    if (d.empty()) return "kubriva-mcp.exe";
+    return (d / "kubriva-mcp.exe").u8string();
 }
 
 std::string worksProjectRoot() {
@@ -342,7 +342,7 @@ std::string worksSlug(const std::string& title) {
 }
 
 std::string worksFileName(const std::string& id) { return id + ".sfwork.json"; }
-std::string worksUri(const std::string& id) { return "sceneforge://works/" + id; }
+std::string worksUri(const std::string& id) { return "kubriva://works/" + id; }
 
 bool worksReadFile(const std::string& file, Json& envelope, WorkInfo& info, std::string& err) {
     err.clear();
@@ -351,12 +351,13 @@ bool worksReadFile(const std::string& file, Json& envelope, WorkInfo& info, std:
     if (text.size() >= 3 && (unsigned char)text[0] == 0xEF && (unsigned char)text[1] == 0xBB && (unsigned char)text[2] == 0xBF) text.erase(0, 3);
     Json j;
     JsonError je;
-    if (!parseJson(text, j, je)) { err = "not a SceneForge work (invalid JSON: " + je.message + ")"; return false; }
-    if (!j.isObject()) { err = "not a SceneForge work (JSON root is not an object)"; return false; }
+    if (!parseJson(text, j, je)) { err = "not a Kubriva work (invalid JSON: " + je.message + ")"; return false; }
+    if (!j.isObject()) { err = "not a Kubriva work (JSON root is not an object)"; return false; }
     std::string fmt = jsonStr(j, "format");
-    if (fmt != "sceneforge.work") { err = "not a SceneForge work (missing format 'sceneforge.work')"; return false; }
+    // Old works saved before the rename carry format "sceneforge.work" and must stay readable.
+    if (fmt != "kubriva.work" && fmt != "sceneforge.work") { err = "not a Kubriva work (missing format 'kubriva.work')"; return false; }
     const Json* sc = j.get("scene");
-    if (!sc || !sc->isObject()) { err = "not a SceneForge work (missing scene object)"; return false; }
+    if (!sc || !sc->isObject()) { err = "not a Kubriva work (missing scene object)"; return false; }
     envelope = std::move(j);
     info = WorkInfo();
     info.file = file;
@@ -403,7 +404,7 @@ bool worksList(const std::string& dir, std::vector<WorkInfo>& out, std::string* 
 
 bool worksFindByRef(const std::string& dir, const std::string& ref, WorkInfo& out, std::string& err) {
     err.clear();
-    if (dir.empty()) { err = "works folder is not selected (choose it in sceneforge-gui.exe or pass --works <dir>)"; return false; }
+    if (dir.empty()) { err = "works folder is not selected (choose it in kubriva-gui.exe or pass --works <dir>)"; return false; }
     std::vector<WorkInfo> list;
     if (!worksList(dir, list, &err)) return false;
     std::string r = lowerAscii(ref);
@@ -486,7 +487,7 @@ bool worksSave(const std::string& dir, const Json& sceneJson, const Scene& scene
                WorkInfo& out, bool& updatedExisting, std::string& err) {
     err.clear();
     updatedExisting = false;
-    if (dir.empty()) { err = "works folder is not selected (choose it on first launch of sceneforge-gui.exe or pass --works <dir>)"; return false; }
+    if (dir.empty()) { err = "works folder is not selected (choose it on first launch of kubriva-gui.exe or pass --works <dir>)"; return false; }
     // Explicit/selected folder that does not exist yet is created on first save (e.g. --works D:\...\works).
     if (!worksDirUsable(dir) && !worksEnsureDir(dir, err)) return false;
     if (!sceneJson.isObject()) { err = "scene must be a JSON object"; return false; }
@@ -519,7 +520,7 @@ bool worksSave(const std::string& dir, const Json& sceneJson, const Scene& scene
                 if (!oldInfo.created.empty()) created = oldInfo.created;
                 existed = true;
             } else {
-                // never clobber a file that is not a SceneForge work: pick a fresh id instead
+                // never clobber a file that is not a Kubriva work: pick a fresh id instead
                 int n = 2;
                 while (fs::exists(targetFor(baseId + "-" + std::to_string(n)), ec)) n++;
                 id = baseId + "-" + std::to_string(n);
@@ -531,7 +532,7 @@ bool worksSave(const std::string& dir, const Json& sceneJson, const Scene& scene
     }
 
     Json env = Json::object();
-    env.set("format", "sceneforge.work");
+    env.set("format", "kubriva.work");
     env.set("version", 1);
     env.set("id", id);
     env.set("title", title);

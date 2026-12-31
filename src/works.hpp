@@ -1,9 +1,9 @@
-// SceneForge — AI works library: one self-contained work file per scene/animation.
+// Kubriva — AI works library: one self-contained work file per scene/animation.
 // A work is stored as "<id>.sfwork.json" inside the selected works folder:
-//   { "format": "sceneforge.work", "version": 1, "id", "title", "kind", "source", "created", "updated",
-//     "nodes", "clips", "duration", "preview": "<base64 PNG>", "scene": { ...SceneForge scene JSON... } }
-// Shared by the GUI (works tabs), the MCP server (sceneforge_save_work / list / delete, resources)
-// and the CLI (sceneforge work save/list/delete).
+//   { "format": "kubriva.work", "version": 1, "id", "title", "kind", "source", "created", "updated",
+//     "nodes", "clips", "duration", "preview": "<base64 PNG>", "scene": { ...Kubriva scene JSON... } }
+// Shared by the GUI (works tabs), the MCP server (kubriva_save_work / list / delete, resources)
+// and the CLI (kubriva work save/list/delete).
 #pragma once
 #include "json.hpp"
 #include "scene.hpp"
@@ -40,8 +40,8 @@ struct WorkSaveOptions {
     double previewTime = 0.35;
 };
 
-// Settings: <exe dir>/sceneforge-gui.settings.json  {"version":1,"worksDir":"..."}
-// Precedence for the works folder: --works  >  env SCENEFORGE_WORKS  >  settings file.
+// Settings: <exe dir>/kubriva-gui.settings.json  {"version":1,"worksDir":"..."}
+// Precedence for the works folder: --works  >  env KUBRIVA_WORKS  >  settings file.
 std::string worksDefaultSettingsPath();
 std::string worksSettingsPath(const std::string& cliSettings);
 std::string worksResolveDir(const std::string& cliWorks, const std::string& cliSettings);
@@ -52,18 +52,18 @@ bool worksSaveSettings(const std::string& settingsPath, const std::string& works
 bool worksDirUsable(const std::string& dir);     // exists + directory + writable probe
 bool worksEnsureDir(const std::string& dir, std::string& err);
 
-// Universal MCP config for a works folder: "<works folder>/sceneforge-mcp.json"
-//   { "format": "sceneforge.mcp", "version": 1, "worksDir": "...", "root": "...",
-//     "mcpServers": { "sceneforge": { "command": "...\\sceneforge-mcp.exe", "args": ["--root", root, "--works", dir], "timeout": 120 } },
-//     "mcp": { "sceneforge": { "type": "local", "command": ["...\\sceneforge-mcp.exe", "--root", root, "--works", dir], "enabled": true } } }
+// Universal MCP config for a works folder: "<works folder>/kubriva-mcp.json"
+//   { "format": "kubriva.mcp", "version": 1, "worksDir": "...", "root": "...",
+//     "mcpServers": { "kubriva": { "command": "...\\kubriva-mcp.exe", "args": ["--root", root, "--works", dir], "timeout": 120 } },
+//     "mcp": { "kubriva": { "type": "local", "command": ["...\\kubriva-mcp.exe", "--root", root, "--works", dir], "enabled": true } } }
 // One file for every client: mcp-client.exe / Claude / Cursor read "mcpServers", OpenCode reads "mcp".
 // The file is written automatically into the selected works folder (GUI, MCP, CLI work save) and can be
 // removed by the GUI "Сбросить" button; foreign files with the same name are never overwritten or deleted.
-std::string worksMcpConfigFileName();                        // "sceneforge-mcp.json"
-std::string worksMcpConfigPath(const std::string& worksDir); // <worksDir>/sceneforge-mcp.json
-std::string worksMcpExePath();                               // <exe dir>\sceneforge-mcp.exe
+std::string worksMcpConfigFileName();                        // "kubriva-mcp.json"
+std::string worksMcpConfigPath(const std::string& worksDir); // <worksDir>/kubriva-mcp.json
+std::string worksMcpExePath();                               // <exe dir>\kubriva-mcp.exe
 std::string worksProjectRoot();                              // project root (with examples/ or schema/) for --root
-bool worksIsMcpConfigFile(const std::string& file);          // true if the JSON has "format": "sceneforge.mcp"
+bool worksIsMcpConfigFile(const std::string& file);          // true if the JSON has "format": "kubriva.mcp"
 bool worksWriteMcpConfig(const std::string& worksDir, std::string& outPath, std::string& err,
                          const std::string& root = std::string(), const std::string& mcpExe = std::string());
 std::string worksFindMcpConfig(const std::string& worksDir); // path of our generated config, or ""
@@ -80,7 +80,7 @@ bool worksFindByRef(const std::string& dir, const std::string& ref, WorkInfo& ou
 
 std::string worksSlug(const std::string& title);
 std::string worksFileName(const std::string& id); // <id>.sfwork.json
-std::string worksUri(const std::string& id);      // sceneforge://works/<id>
+std::string worksUri(const std::string& id);      // kubriva://works/<id>
 std::string worksNowIso();
 
 }  // namespace sf

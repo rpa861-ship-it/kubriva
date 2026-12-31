@@ -1,36 +1,36 @@
 #!/usr/bin/env node
-// SceneForge — публикация релиза на GitHub без git/gh (только встроенный fetch Node.js 18+).
+// Kubriva — публикация релиза на GitHub без git/gh (только встроенный fetch Node.js 18+).
 //
 // Что делает:
 //   1. (--sync-source) загружает исходники проекта в ветку репозитория через Git Data API
 //      (src/, examples/, schema/, tests/, tools/ + README.md, AGENTS.md, build.ps1, build.bat, mcp_servers.json);
 //      при --create-repo создаёт публичный репозиторий, если его ещё нет;
 //   2. создаёт (или обновляет) GitHub Release с тегом --tag;
-//   3. загружает ассет (по умолчанию build/sceneforge-setup.exe) — его и скачивает кнопка «Обновление»
-//      / --update / --check-update в sceneforge-setup.exe (SF_UPDATE_REPO из src/version.hpp).
+//   3. загружает ассет (по умолчанию build/kubriva-setup.exe) — его и скачивает кнопка «Обновление»
+//      / --update / --check-update в kubriva-setup.exe (SF_UPDATE_REPO из src/version.hpp).
 //
 // Примеры:
 //   set GITHUB_TOKEN=ghp_...   (или --token-file D:\AI\temp\token.txt; токен не печатается)
 //   node tools/publish-release.mjs --tag v1.2.0 --notes "Что нового: ..."
 //   node tools/publish-release.mjs --tag v1.2.0 --sync-source --notes-file release-notes.md
-//   node tools/publish-release.mjs --tag v1.1.0 --sync-source --create-repo --name "SceneForge 1.1.0"
+//   node tools/publish-release.mjs --tag v1.2.0 --sync-source --create-repo --name "Kubriva 1.2.0"
 //   node tools/publish-release.mjs --tag v1.3.0 --dry-run
 //
 // Опции:
 //   --tag <vX.Y.Z>             тег релиза (обязателен; версия тега должна совпадать с SF_VERSION в src/version.hpp,
 //                              иначе --allow-version-mismatch)
-//   --asset <file>             файл ассета (по умолчанию build/sceneforge-setup.exe); --no-asset — без ассета
-//   --asset-name <name>        имя ассета в релизе (по умолчанию sceneforge-setup.exe, если файл так называется)
-//   --name <text>              заголовок релиза (по умолчанию "SceneForge <версия>")
+//   --asset <file>             файл ассета (по умолчанию build/kubriva-setup.exe); --no-asset — без ассета
+//   --asset-name <name>        имя ассета в релизе (по умолчанию kubriva-setup.exe, если файл так называется)
+//   --name <text>              заголовок релиза (по умолчанию "Kubriva <версия>")
 //   --notes <text>             описание релиза (markdown); --notes-file <file> — из файла
-//   --repo <owner/repo>        репозиторий (по умолчанию rpa861-ship-it/sceneforge)
+//   --repo <owner/repo>        репозиторий (по умолчанию rpa861-ship-it/kubriva)
 //   --token <token>            GitHub PAT (лучше env GITHUB_TOKEN или --token-file)
 //   --token-file <file>        файл с токеном (первая строка)
 //   --sync-source              залить/обновить исходники в ветку по умолчанию до создания релиза
 //   --source-dir <dir>         корень исходников для --sync-source (по умолчанию корень проекта)
 //   --create-repo              создать публичный репозиторий, если его нет (для --sync-source)
 //   --branch <name>            ветка для --sync-source (по умолчанию ветка репозитория или main)
-//   --message <text>           сообщение коммита для --sync-source (по умолчанию "SceneForge <tag>")
+//   --message <text>           сообщение коммита для --sync-source (по умолчанию "Kubriva <tag>")
 //   --draft / --prerelease     пометить релиз как черновик / предрелиз
 //   --dry-run                  только показать план, ничего не отправлять
 //   --help, -h                 эта справка
@@ -52,7 +52,7 @@ function usage() {
 
 function parseArgs(argv) {
   const o = {
-    repo: 'rpa861-ship-it/sceneforge', tag: '', asset: path.join(PROJECT_ROOT, 'build', 'sceneforge-setup.exe'),
+    repo: 'rpa861-ship-it/kubriva', tag: '', asset: path.join(PROJECT_ROOT, 'build', 'kubriva-setup.exe'),
     assetName: '', name: '', notes: '', notesFile: '', token: '', tokenFile: '', syncSource: false,
     sourceDir: PROJECT_ROOT, createRepo: false, branch: '', message: '', draft: false, prerelease: false,
     dryRun: false, noAsset: false, allowVersionMismatch: false, help: false,
@@ -113,7 +113,7 @@ async function api(token, method, url, body, headers = {}, rawBody = null) {
   const h = {
     'Accept': 'application/vnd.github+json',
     'X-GitHub-Api-Version': '2022-11-28',
-    'User-Agent': 'SceneForge-PublishRelease',
+    'User-Agent': 'Kubriva-PublishRelease',
     ...headers,
   };
   if (token) h['Authorization'] = `Bearer ${token}`;
@@ -178,7 +178,7 @@ async function createRepoIfMissing(o, token) {
     if (!(e instanceof ApiError) || e.status !== 404) throw e;
     if (!o.createRepo) throw new ApiError(404, `репозиторий ${o.repo} не найден (добавьте --create-repo, чтобы создать публичный)`, e.url);
     const name = o.repo.split('/')[1];
-    const r = await api(token, 'POST', `${API}/user/repos`, { name, description: 'SceneForge — декларативный 3D-движок для ИИ: JSON-сцена → рендер PNG → анимации → glTF/MCP (C++17, без внешних зависимостей)', homepage: '', private: false, has_issues: true, has_wiki: false, auto_init: false });
+    const r = await api(token, 'POST', `${API}/user/repos`, { name, description: 'Kubriva — декларативный 3D-движок для ИИ: JSON-сцена → рендер PNG → анимации → glTF/MCP (C++17, без внешних зависимостей)', homepage: '', private: false, has_issues: true, has_wiki: false, auto_init: false });
     console.log(`создан публичный репозиторий ${r.json.full_name} (${r.json.html_url})`);
     return { created: true, info: r.json };
   }
@@ -217,7 +217,7 @@ async function syncSource(o, token) {
   if (!haveRef) {
     // Git Data API отказывается создавать blobs в полностью пустом репозитории (HTTP 409 «Git Repository is empty»):
     // создаём первый файл через Contents API, дальше — обычный коммит через Git Data API.
-    await api(token, 'PUT', `${API}/repos/${o.repo}/contents/README.md`, { message: o.message || 'init', content: Buffer.from('# SceneForge\n').toString('base64') });
+    await api(token, 'PUT', `${API}/repos/${o.repo}/contents/README.md`, { message: o.message || 'init', content: Buffer.from('# Kubriva\n').toString('base64') });
     if (!o.branch) {
       const ri = await api(token, 'GET', `${API}/repos/${o.repo}`);
       if (ri.json && ri.json.default_branch) branch = ri.json.default_branch;
@@ -238,7 +238,7 @@ async function syncSource(o, token) {
   const treeBody = { tree };
   if (baseTree) treeBody.base_tree = baseTree;
   const newTree = await api(token, 'POST', `${API}/repos/${o.repo}/git/trees`, treeBody);
-  const message = o.message || `SceneForge ${versionFromTag(o.tag) || projectVersion() || ''}`.trim();
+  const message = o.message || `Kubriva ${versionFromTag(o.tag) || projectVersion() || ''}`.trim();
   const commitBody = { message, tree: newTree.json.sha, parents: baseCommit ? [baseCommit] : [] };
   const commit = await api(token, 'POST', `${API}/repos/${o.repo}/git/commits`, commitBody);
   if (baseCommit) await api(token, 'PATCH', `${API}/repos/${o.repo}/git/refs/heads/${encodeURIComponent(branch)}`, { sha: commit.json.sha, force: true });
@@ -250,13 +250,13 @@ async function syncSource(o, token) {
 async function publishRelease(o, token, branch) {
   const tag = o.tag;
   const notes = o.notesFile ? fs.readFileSync(o.notesFile, 'utf8') : o.notes;
-  const name = o.name || `SceneForge ${versionFromTag(tag)}`;
+  const name = o.name || `Kubriva ${versionFromTag(tag)}`;
   let assetPath = null, assetName = '';
   if (!o.noAsset) {
     assetPath = path.resolve(o.asset);
     if (!fs.existsSync(assetPath) || !fs.statSync(assetPath).isFile()) throw new Error(`файл ассета не найден: ${assetPath} (сначала соберите build.ps1)`);
     assetName = o.assetName || path.basename(assetPath);
-    if (/setup/i.test(path.basename(assetPath))) assetName = o.assetName || 'sceneforge-setup.exe';
+    if (/setup/i.test(path.basename(assetPath))) assetName = o.assetName || 'kubriva-setup.exe';
   }
   console.log(`релиз: тег ${tag}, имя "${name}", ассет ${assetPath ? assetName + ' (' + fs.statSync(assetPath).size + ' байт)' : '(нет)'}`);
   if (o.dryRun) return { dryRun: true, tag, name, asset: assetName };

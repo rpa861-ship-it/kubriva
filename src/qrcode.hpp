@@ -1,4 +1,4 @@
-// SceneForge — QR Code generator (byte mode, error correction level M, versions 1..10, no dependencies)
+// Kubriva — QR Code generator (byte mode, error correction level M, versions 1..10, no dependencies)
 #pragma once
 #include <cstdint>
 #include <string>

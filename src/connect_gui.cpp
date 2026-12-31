@@ -1,4 +1,4 @@
-// SceneForge Connect — Win32 GUI window: public URL, copy/open buttons, QR code, Claude instructions, stats.
+// Kubriva Connect — Win32 GUI window: public URL, copy/open buttons, QR code, Claude instructions, stats.
 #include "connect.hpp"
 #include "http_mcp.hpp"
 #include "mcp.hpp"
@@ -326,13 +326,13 @@ const char* kSteps[] = {
     "Настройки → Коннекторы → Добавить пользовательский коннектор (Settings → Connectors → Add custom connector).",
     "Вставьте скопированный URL в поле URL.",
     "Выберите «No sign-in» (без входа) и нажмите «Добавить» / «Add».",
-    "В чате нажмите «+» → «Коннекторы» (Connectors) и включите переключатель SceneForge.",
-    "Напишите: «Вызови sceneforge_docs, создай сцену с кубом, отрендери и покажи картинку».",
+    "В чате нажмите «+» → «Коннекторы» (Connectors) и включите переключатель Kubriva.",
+    "Напишите: «Вызови kubriva_docs, создай сцену с кубом, отрендери и покажи картинку».",
 };
 const int kStepCount = (int)(sizeof(kSteps) / sizeof(kSteps[0]));
 
 const char* kWarnText =
-    "Ссылка содержит секретный токен — не пересылайте её другим: любой, у кого она есть, может управлять SceneForge на этом компьютере. "
+    "Ссылка содержит секретный токен — не пересылайте её другим: любой, у кого она есть, может управлять Kubriva на этом компьютере. "
     "URL меняется при каждом запуске (бесплатный туннель): после перезапуска удалите старый коннектор в Claude (Настройки → Коннекторы) "
     "и добавьте новый — изменить URL у существующего коннектора нельзя. В remote-режиме рендеры автоматически уменьшаются до 480 px "
     "(ssaa=1), чтобы уложиться в лимит результата Claude ~150 000 символов.";
@@ -402,7 +402,7 @@ void paintWindow(GuiCtx* c) {
     // Header
     {
         RECT r{L.L(20), L.L(10), W - L.L(20), L.L(42)};
-        drawTextUtf8(mem, "SceneForge Connect", r, c->fTitle, kDark, DT_LEFT | DT_SINGLELINE | DT_NOPREFIX | DT_VCENTER);
+        drawTextUtf8(mem, "Kubriva Connect", r, c->fTitle, kDark, DT_LEFT | DT_SINGLELINE | DT_NOPREFIX | DT_VCENTER);
         RECT rs{L.L(20), L.L(43), W - L.L(20), L.L(61)};
         drawTextUtf8(mem, "Публичный MCP-коннектор для Claude (телефон и веб) и других remote-MCP клиентов", rs, c->fSub, kFaint,
                      DT_LEFT | DT_SINGLELINE | DT_NOPREFIX | DT_VCENTER);
@@ -783,7 +783,7 @@ int runConnectGui(const ConnectOptions& o) {
     std::string err;
     if (!st.server.start(hc, err)) {
         std::wstring msg = L"Не удалось запустить локальный HTTP-сервер:\n" + toWide(err);
-        MessageBoxW(nullptr, msg.c_str(), L"SceneForge Connect", MB_ICONERROR | MB_OK);
+        MessageBoxW(nullptr, msg.c_str(), L"Kubriva Connect", MB_ICONERROR | MB_OK);
         return 1;
     }
 
@@ -839,7 +839,7 @@ int runConnectGui(const ConnectOptions& o) {
     wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
     wc.hIcon = LoadIcon(nullptr, IDI_APPLICATION);
     wc.hbrBackground = nullptr;
-    wc.lpszClassName = L"SceneForgeConnectWindow";
+    wc.lpszClassName = L"KubrivaConnectWindow";
     RegisterClassExW(&wc);
 
     DWORD style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
@@ -849,7 +849,7 @@ int runConnectGui(const ConnectOptions& o) {
     const int winW = wr.right - wr.left, winH = wr.bottom - wr.top;
     const int winX = work.left + std::max(0, (workW - winW) / 2);
     const int winY = work.top + std::max(0, (workH - winH) / 2);
-    HWND hwnd = CreateWindowExW(exStyle, L"SceneForgeConnectWindow", L"SceneForge Connect — MCP для Claude", style,
+    HWND hwnd = CreateWindowExW(exStyle, L"KubrivaConnectWindow", L"Kubriva Connect — MCP для Claude", style,
                                 winX, winY, winW, winH, nullptr, nullptr, wc.hInstance, nullptr);
     if (!hwnd) {
         st.server.stop();
@@ -894,7 +894,7 @@ int runConnectGui(const ConnectOptions& o) {
     auto delFont = [](HFONT& f) { if (f) { DeleteObject(f); f = nullptr; } };
     delFont(ctx.fTitle); delFont(ctx.fSub); delFont(ctx.fStatus); delFont(ctx.fH2); delFont(ctx.fBody);
     delFont(ctx.fSmall); delFont(ctx.fTiny); delFont(ctx.fMono); delFont(ctx.fBtn); delFont(ctx.fBtnBold); delFont(ctx.fNum);
-    UnregisterClassW(L"SceneForgeConnectWindow", wc.hInstance);
+    UnregisterClassW(L"KubrivaConnectWindow", wc.hInstance);
     return 0;
 }
 

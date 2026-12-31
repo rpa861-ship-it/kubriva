@@ -1,4 +1,4 @@
-// SceneForge - PNG writer (zlib/deflate compressed, adaptive row filters), file IO helpers, base64
+// Kubriva - PNG writer (zlib/deflate compressed, adaptive row filters), file IO helpers, base64
 #include "scene.hpp"
 #include <algorithm>
 #include <cstdio>

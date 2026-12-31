@@ -1,17 +1,17 @@
-# SceneForge
+# Kubriva
 
 **Декларативный 3D-движок для ИИ.** Сцена и анимация описываются одним JSON-файлом; движок (нативный C++17,
 без внешних зависимостей) сам проверяет его, рендерит в PNG, показывает в окне OpenGL и экспортирует в
 glTF 2.0 (`.glb`). Для ИИ-агентов есть MCP-сервер: агент описывает сцену JSON, валидирует, рендерит картинку
-и **видит результат**, а не пишет хрупкий императивный код. Отдельная программа `sceneforge-connect.exe`
-поднимает публичный HTTPS-туннель к MCP-серверу — SceneForge можно подключить как кастомный коннектор
+и **видит результат**, а не пишет хрупкий императивный код. Отдельная программа `kubriva-connect.exe`
+поднимает публичный HTTPS-туннель к MCP-серверу — Kubriva можно подключить как кастомный коннектор
 в **Claude на телефоне или в вебе** (и в любом другом remote-MCP клиенте). А `mcp-client.exe` — отдельный
 **универсальный MCP-клиент** (CLI + окно Win32): понимает тот же JSON-конфиг `{"mcpServers": {...}}`, что
 Claude Desktop и Cursor, подключается к удалённым серверам по `url` (Streamable HTTP/HTTPS) и к локальным
 по `command`/`args` (stdio), показывает инструменты/ресурсы/промпты, вызывает инструменты и показывает
-текст, JSON и PNG-картинки. А **`sceneforge-setup.exe`** — отдельный автономный установщик: спрашивает папку,
+текст, JSON и PNG-картинки. А **`kubriva-setup.exe`** — отдельный автономный установщик: спрашивает папку,
 записывает туда все программы, примеры, схему, документацию, настройки и **все MCP-конфиги**
-(`sceneforge-mcp.json`, `mcp_servers.json`, `opencode.json`) и создаёт папку работ. Умеет обновляться с GitHub Releases: кнопка «Обновление» в окне или `--check-update` / `--update`.
+(`kubriva-mcp.json`, `mcp_servers.json`, `opencode.json`) и создаёт папку работ. Умеет обновляться с GitHub Releases: кнопка «Обновление» в окне или `--check-update` / `--update`.
 
 ```
 JSON-сцена  ──validate──▶  ошибки с путём и подсказкой «did you mean»
@@ -22,27 +22,27 @@ JSON-сцена  ──validate──▶  ошибки с путём и подс
      ├──mcp─────▶ MCP-сервер (stdio JSON-RPC): инструменты + PNG-картинки для ИИ
      ├──connect─▶ публичный HTTPS-туннель + Streamable HTTP MCP + QR/URL для Claude с телефона
      ├──client──▶ mcp-client.exe: любой MCP-сервер по mcpServers-конфигу (url / command), CLI + окно
-     └──setup───▶ sceneforge-setup.exe: всё сразу (5 программ + примеры + документация + MCP-конфиги) в выбранную папку
+     └──setup───▶ kubriva-setup.exe: всё сразу (5 программ + примеры + документация + MCP-конфиги) в выбранную папку
 ```
 
 ## Шесть программ
 
 | Файл | Назначение |
 |---|---|
-| **`build\sceneforge-mcp.exe`** | **Полностью headless** MCP-сервер для ИИ: без окна, без OpenGL, без GUI-библиотек (импортирует только `KERNEL32`/`msvcrt`). Без аргументов — stdio JSON-RPC сервер с 13 инструментами и 2 ресурсами (+2 ресурса работ, если выбрана папка работ). Опции: `--root <dir>`, `--works <dir>`, `--settings <file>`, `--list-tools`, `--check`, `--version`, `--help`. |
-| **`build\sceneforge-gui.exe`** | **Графическое приложение** (Win32 + OpenGL 3.3): окно с меню File/View/Animation/Works/Help, строка статуса, орбитальная камера, клипы/timeline/пауза/рестарт/шаг, drag&drop, «File → Render PNG» (софтверный рендерер), «File → Export GLB», **панель работ ИИ вкладками** (превью, имя, «×» — удалить файл; при первом запуске выбирается папка работ). С флагом `--mcp` **то же живое окно** управляется ИИ по MCP (stdio): к 13 общим инструментам добавляются 6 GUI-инструментов. |
-| **`build\sceneforge-connect.exe`** | **Публичный MCP-коннектор для Claude (телефон/веб)**: окно с публичным HTTPS URL, кнопкой «Копировать URL», QR-кодом, пошаговой инструкцией и статистикой. Внутри — локальный Streamable HTTP MCP-сервер (только `127.0.0.1`) и публичный туннель (localhost.run через OpenSSH, резервно cloudflared). Поддерживает `--console`, `--no-tunnel`, `--qr <text>`, `--port`, `--root`, `--works`, `--settings`, `--token`, `--tunnel`. |
-| **`build\mcp-client.exe`** | **Универсальный MCP-клиент** (не только для SceneForge): конфиг `mcpServers` (как в Claude Desktop/Cursor) или `mcp` (OpenCode), серверы `url` (Streamable HTTP/HTTPS, SSE, `Mcp-Session-Id`, заголовки, Bearer-токен) и `command`/`args` (stdio). CLI (`--list/--info/--tools/--resources/--read/--prompts/--prompt/--call/--ping/--check/--png-info`) и окно Win32 (список серверов, редактор конфига, инструменты, аргументы, ответ, превью PNG). Собственный PNG-декодер, WinHTTP/Schannel, без внешних зависимостей. |
-| `build\sceneforge.exe` | Единый CLI (`validate/info/render/export/new/view/work/mcp`) — для скриптов и обратной совместимости; `view` открывает то же окно, что и `sceneforge-gui.exe`. |
-| **`build\sceneforge-setup.exe`** | **Отдельный автономный установщик** (Win32-окно или `--silent`): в себя уже встроены все 5 программ, примеры, JSON-схема, `README.md` и `AGENTS.md`. Пользователь выбирает папку установки и папку работ — установщик записывает туда программы и документацию, `sceneforge-gui.settings.json` с выбранной папкой работ, универсальный `sceneforge-mcp.json` (в папку установки и в папку работ), `mcp_servers.json` (mcp-client / Claude Desktop / Cursor) и `opencode.json` (OpenCode). Существующие работы, чужие файлы и чужие MCP-конфиги не перезаписывает и не удаляет. Режим «У меня уже есть движок» выбирает папку с файлами SceneForge и обновляет их; кнопка «Обновление» проверяет GitHub Releases и ставит новую версию. |
+| **`build\kubriva-mcp.exe`** | **Полностью headless** MCP-сервер для ИИ: без окна, без OpenGL, без GUI-библиотек (импортирует только `KERNEL32`/`msvcrt`). Без аргументов — stdio JSON-RPC сервер с 13 инструментами и 2 ресурсами (+2 ресурса работ, если выбрана папка работ). Опции: `--root <dir>`, `--works <dir>`, `--settings <file>`, `--list-tools`, `--check`, `--version`, `--help`. |
+| **`build\kubriva-gui.exe`** | **Графическое приложение** (Win32 + OpenGL 3.3): окно с меню File/View/Animation/Works/Help, строка статуса, орбитальная камера, клипы/timeline/пауза/рестарт/шаг, drag&drop, «File → Render PNG» (софтверный рендерер), «File → Export GLB», **панель работ ИИ вкладками** (превью, имя, «×» — удалить файл; при первом запуске выбирается папка работ). С флагом `--mcp` **то же живое окно** управляется ИИ по MCP (stdio): к 13 общим инструментам добавляются 6 GUI-инструментов. |
+| **`build\kubriva-connect.exe`** | **Публичный MCP-коннектор для Claude (телефон/веб)**: окно с публичным HTTPS URL, кнопкой «Копировать URL», QR-кодом, пошаговой инструкцией и статистикой. Внутри — локальный Streamable HTTP MCP-сервер (только `127.0.0.1`) и публичный туннель (localhost.run через OpenSSH, резервно cloudflared). Поддерживает `--console`, `--no-tunnel`, `--qr <text>`, `--port`, `--root`, `--works`, `--settings`, `--token`, `--tunnel`. |
+| **`build\mcp-client.exe`** | **Универсальный MCP-клиент** (не только для Kubriva): конфиг `mcpServers` (как в Claude Desktop/Cursor) или `mcp` (OpenCode), серверы `url` (Streamable HTTP/HTTPS, SSE, `Mcp-Session-Id`, заголовки, Bearer-токен) и `command`/`args` (stdio). CLI (`--list/--info/--tools/--resources/--read/--prompts/--prompt/--call/--ping/--check/--png-info`) и окно Win32 (список серверов, редактор конфига, инструменты, аргументы, ответ, превью PNG). Собственный PNG-декодер, WinHTTP/Schannel, без внешних зависимостей. |
+| `build\kubriva.exe` | Единый CLI (`validate/info/render/export/new/view/work/mcp`) — для скриптов и обратной совместимости; `view` открывает то же окно, что и `kubriva-gui.exe`. |
+| **`build\kubriva-setup.exe`** | **Отдельный автономный установщик** (Win32-окно или `--silent`): в себя уже встроены все 5 программ, примеры, JSON-схема, `README.md` и `AGENTS.md`. Пользователь выбирает папку установки и папку работ — установщик записывает туда программы и документацию, `kubriva-gui.settings.json` с выбранной папкой работ, универсальный `kubriva-mcp.json` (в папку установки и в папку работ), `mcp_servers.json` (mcp-client / Claude Desktop / Cursor) и `opencode.json` (OpenCode). Существующие работы, чужие файлы и чужие MCP-конфиги не перезаписывает и не удаляет. Режим «У меня уже есть движок» выбирает папку с файлами Kubriva и обновляет их; кнопка «Обновление» проверяет GitHub Releases и ставит новую версию. |
 
 ```
-ИИ ◀──stdio JSON-RPC──▶ sceneforge-mcp.exe        (headless: строит, валидирует, рендерит, сохраняет работы)
-Человек ◀──мышь/клавиатура──▶ sceneforge-gui.exe   (окно: вкладки работ, смотрит, крутит камеру, клипы)
-ИИ ◀──stdio JSON-RPC──▶ sceneforge-gui.exe --mcp  (управляет тем же окном: open/control/screenshot/render/works)
-папка работ ИИ (один файл <id>.sfwork.json на работу) ◀──▶ вкладки в GUI, MCP-ресурсы sceneforge://works/<id>, CLI work
-Claude (телефон/веб) ◀──HTTPS Streamable HTTP──▶ туннель ◀──▶ sceneforge-connect.exe ◀──▶ локальный MCP
-mcp-client.exe ◀──stdio / Streamable HTTP──▶ любой MCP-сервер (sceneforge-mcp.exe, туннель, другие)
+ИИ ◀──stdio JSON-RPC──▶ kubriva-mcp.exe        (headless: строит, валидирует, рендерит, сохраняет работы)
+Человек ◀──мышь/клавиатура──▶ kubriva-gui.exe   (окно: вкладки работ, смотрит, крутит камеру, клипы)
+ИИ ◀──stdio JSON-RPC──▶ kubriva-gui.exe --mcp  (управляет тем же окном: open/control/screenshot/render/works)
+папка работ ИИ (один файл <id>.sfwork.json на работу) ◀──▶ вкладки в GUI, MCP-ресурсы kubriva://works/<id>, CLI work
+Claude (телефон/веб) ◀──HTTPS Streamable HTTP──▶ туннель ◀──▶ kubriva-connect.exe ◀──▶ локальный MCP
+mcp-client.exe ◀──stdio / Streamable HTTP──▶ любой MCP-сервер (kubriva-mcp.exe, туннель, другие)
 ```
 
 ## Возможности
@@ -76,14 +76,14 @@ mcp-client.exe ◀──stdio / Streamable HTTP──▶ любой MCP-серв
   У всех 13 общих инструментов есть `annotations` (`readOnlyHint`, `destructiveHint`, `openWorldHint=false`),
   которые требует Claude.
 - **Работы ИИ**: выбранная папка, одна работа = один самодостаточный файл `<id>.sfwork.json` (сцена/анимация +
-  встроенная base64-миниатюра PNG + метаданные `format: "sceneforge.work"`); в GUI — вкладки с превью и кнопкой
-  «×» (удаление = удаление файла); `sceneforge_save_work/list/load/view_work/delete_work` (`save_work`/`load_work` возвращают превью-картинку, `view_work` рендерит работу в PNG) и MCP-ресурсы
-  `sceneforge://works` / `sceneforge://works/<id>`; CLI `sceneforge work save/list/show/delete`. Чужие файлы в
-  папке игнорируются. Папка выбирается при первом запуске GUI и запоминается в `sceneforge-gui.settings.json`.
-  В выбранной папке автоматически создаётся **универсальный MCP-конфиг** `sceneforge-mcp.json` (один файл с
-  блоками `mcpServers` и `mcp`, указывающий на `sceneforge-mcp.exe --root <проект> --works <папка работ>`);
+  встроенная base64-миниатюра PNG + метаданные `format: "kubriva.work"`); в GUI — вкладки с превью и кнопкой
+  «×» (удаление = удаление файла); `kubriva_save_work/list/load/view_work/delete_work` (`save_work`/`load_work` возвращают превью-картинку, `view_work` рендерит работу в PNG) и MCP-ресурсы
+  `kubriva://works` / `kubriva://works/<id>`; CLI `kubriva work save/list/show/delete`. Чужие файлы в
+  папке игнорируются. Папка выбирается при первом запуске GUI и запоминается в `kubriva-gui.settings.json`.
+  В выбранной папке автоматически создаётся **универсальный MCP-конфиг** `kubriva-mcp.json` (один файл с
+  блоками `mcpServers` и `mcp`, указывающий на `kubriva-mcp.exe --root <проект> --works <папка работ>`);
   кнопка «Сбросить» на панели работ очищает выбор папки и удаляет этот конфиг (работы не удаляются); CLI `work mcp`.
-- **Remote MCP для Claude с телефона** (`sceneforge-connect.exe`): Streamable HTTP (stateless), секрет в пути
+- **Remote MCP для Claude с телефона** (`kubriva-connect.exe`): Streamable HTTP (stateless), секрет в пути
   `/<token>/mcp`, публичный HTTPS-туннель (localhost.run / cloudflared), QR-код, мобильная страница-помощник
   с кнопкой копирования, авто-уменьшение рендеров в remote-режиме (до 480 px, `ssaa=1`, результат ≤ ~150 000 символов).
 - **Универсальный MCP-клиент** (`mcp-client.exe`): один JSON-конфиг `mcpServers` — и удалённые серверы
@@ -92,11 +92,11 @@ mcp-client.exe ◀──stdio / Streamable HTTP──▶ любой MCP-серв
   Понимает и формат OpenCode (`mcp` с `type: remote|local`, `command` массивом, `environment`). Инструменты,
   ресурсы, промпты, вызов с шаблоном аргументов из `inputSchema`, вывод текста/JSON и сохранение PNG;
   CLI и окно Win32 с превью картинки (свой PNG-декодер: inflate + фильтры 0..4, типы 0/2/3/4/6).
-- **Установщик** (`sceneforge-setup.exe`): один автономный exe со встроенными программами, примерами, схемой и
+- **Установщик** (`kubriva-setup.exe`): один автономный exe со встроенными программами, примерами, схемой и
   документацией. Окно с выбором папки установки и папки работ (или `--silent --dir <папка> [--works <папка>] --json`):
-  записывает всё в выбранную папку и создаёт все MCP-конфиги — универсальный `sceneforge-mcp.json` (`mcpServers` + `mcp`),
+  записывает всё в выбранную папку и создаёт все MCP-конфиги — универсальный `kubriva-mcp.json` (`mcpServers` + `mcp`),
   `mcp_servers.json` для `mcp-client.exe`/Claude Desktop/Cursor и `opencode.json` для OpenCode, а также
-  `sceneforge-gui.settings.json` с папкой работ. Повторная установка восстанавливает программы, сохраняя работы,
+  `kubriva-gui.settings.json` с папкой работ. Повторная установка восстанавливает программы, сохраняя работы,
   настройки и чужие файлы.
 - **GUI (Win32 + WGL, OpenGL 3.3 core)**: меню, статусная строка, орбитальная камера, панорамирование, зум,
   клипы/timeline, drag&drop, скриншоты (`--shot` — только 3D-кадр, `--shot-window` — всё окно с вкладками),
@@ -111,22 +111,22 @@ mcp-client.exe ◀──stdio / Streamable HTTP──▶ любой MCP-серв
 Ничего дополнительно устанавливать не нужно.
 
 ```powershell
-cd D:\AI\projects\sceneforge
+cd D:\AI\projects\kubriva
 powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1
 # или: build.bat
 ```
 
 Результат — шесть статически слинкованных исполняемых файлов в `build\` (компиляция ~2–3 мин):
 
-- `sceneforge.exe` — CLI + `view` (линкует GUI-библиотеки);
-- `sceneforge-mcp.exe` — headless MCP (без GUI/OpenGL);
-- `sceneforge-gui.exe` — GUI (`-mwindows`, без консольного окна; stdio работает при перенаправлении/`--mcp`);
-- `sceneforge-connect.exe` — публичный MCP-коннектор (`-mwindows`; манифест с Common Controls v6 и DPI-awareness
+- `kubriva.exe` — CLI + `view` (линкует GUI-библиотеки);
+- `kubriva-mcp.exe` — headless MCP (без GUI/OpenGL);
+- `kubriva-gui.exe` — GUI (`-mwindows`, без консольного окна; stdio работает при перенаправлении/`--mcp`);
+- `kubriva-connect.exe` — публичный MCP-коннектор (`-mwindows`; манифест с Common Controls v6 и DPI-awareness
   встраивается через `windres` из `src\connect.rc`/`src\connect.manifest`; линкует `ws2_32`, `bcrypt`);
 - `mcp-client.exe` — универсальный MCP-клиент (`-mwindows`; манифест из `src\mcp_client.rc`/`src\mcp_client.manifest`;
   линкует `comctl32`, `comdlg32`, `winhttp`; собственные `json.cpp`, `png.cpp`, `mcp_client*.cpp`, `mcp_transport.cpp`,
   `mcp_image.cpp`);
-- `sceneforge-setup.exe` — установщик (`-mwindows`; `src\installer.cpp`, `json.cpp`, `mcp_config.cpp`; манифест из
+- `kubriva-setup.exe` — установщик (`-mwindows`; `src\installer.cpp`, `json.cpp`, `mcp_config.cpp`; манифест из
   `src\setup.manifest`; линкует `comctl32`, `shell32`, `ole32`, `winhttp`). `build.ps1` генерирует `build\setup_payload.rc`
   и через `windres` встраивает в exe RCDATA-ресурсы: пять программ, `examples\*.json`, `schema\scene.schema.json`,
   `README.md`, `AGENTS.md` (поэтому установщик автономный — один файл ~11 МБ). Без `windres` собирается вариант
@@ -137,9 +137,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1
 ## Быстрый старт
 
 ```powershell
-$sf  = "D:\AI\projects\sceneforge\build\sceneforge.exe"
-$mcp = "D:\AI\projects\sceneforge\build\sceneforge-mcp.exe"
-$gui = "D:\AI\projects\sceneforge\build\sceneforge-gui.exe"
+$sf  = "D:\AI\projects\kubriva\build\kubriva.exe"
+$mcp = "D:\AI\projects\kubriva\build\kubriva-mcp.exe"
+$gui = "D:\AI\projects\kubriva\build\kubriva-gui.exe"
 
 # --- CLI ---
 & $sf new product -o my_scene.json          # шаблон: basic | product | animation | empty
@@ -155,7 +155,7 @@ $gui = "D:\AI\projects\sceneforge\build\sceneforge-gui.exe"
 & $sf work list --works D:\AI\my_works      # список (с --json — для скриптов)
 & $sf work show my-pistol --works D:\AI\my_works
 & $sf work delete my-pistol --works D:\AI\my_works   # удаляет файл работы
-& $sf work mcp --works D:\AI\my_works       # универсальный MCP-конфиг sceneforge-mcp.json в папке работ
+& $sf work mcp --works D:\AI\my_works       # универсальный MCP-конфиг kubriva-mcp.json в папке работ
 
 # --- GUI (для человека) ---
 & $gui                                      # откроет examples\pistol.json; при первом запуске спросит папку работ
@@ -169,54 +169,54 @@ $gui = "D:\AI\projects\sceneforge\build\sceneforge-gui.exe"
 # --- Headless MCP (для ИИ) ---
 & $mcp --check                              # самопроверка
 & $mcp --list-tools                         # список инструментов (13)
-& $mcp --root D:\AI\projects\sceneforge     # stdio MCP-сервер (без окна и OpenGL); папку работ возьмёт из настроек GUI
-& $mcp --root D:\AI\projects\sceneforge --works D:\AI\my_works   # явная папка работ
+& $mcp --root D:\AI\projects\kubriva     # stdio MCP-сервер (без окна и OpenGL); папку работ возьмёт из настроек GUI
+& $mcp --root D:\AI\projects\kubriva --works D:\AI\my_works   # явная папка работ
 
 # --- Remote MCP для Claude с телефона ---
-$connect = "D:\AI\projects\sceneforge\build\sceneforge-connect.exe"
+$connect = "D:\AI\projects\kubriva\build\kubriva-connect.exe"
 & $connect                                  # окно: публичный URL, QR, «Копировать URL», инструкция, статистика
 & $connect --console --no-tunnel            # без окна и без туннеля: печатает URL и ждёт EOF stdin
 & $connect --qr "https://example.com/abc"   # напечатать ASCII QR-код и выйти
 
 # --- Универсальный MCP-клиент (CLI + окно) ---
-$mc = "D:\AI\projects\sceneforge\build\mcp-client.exe"
+$mc = "D:\AI\projects\kubriva\build\mcp-client.exe"
 & $mc                                       # окно: конфиг mcp_servers.json (или --config <file>)
 & $mc --check                               # проверить конфиг (код 0 = OK)
 & $mc --list                                # серверы из конфига: имя, транспорт, цель
 & $mc --info local                          # подключиться и показать serverInfo/capabilities/инструкции
 & $mc --tools local                         # инструменты сервера
-& $mc --call local sceneforge_validate --args '{"scene":{"version":1,"nodes":[{"id":"b","mesh":"box"}]}}'
-& $mc --call local sceneforge_render --args-file args.json --out out   # сохранит out\image_1.png
-& $mc --read local sceneforge://guide       # прочитать MCP-ресурс
-& $mc --shot window.png --connect '*' --run sceneforge_render --args-file args.json   # скриншот окна
+& $mc --call local kubriva_validate --args '{"scene":{"version":1,"nodes":[{"id":"b","mesh":"box"}]}}'
+& $mc --call local kubriva_render --args-file args.json --out out   # сохранит out\image_1.png
+& $mc --read local kubriva://guide       # прочитать MCP-ресурс
+& $mc --shot window.png --connect '*' --run kubriva_render --args-file args.json   # скриншот окна
 
 # --- Установщик (всё в одну выбранную папку + все MCP-конфиги) ---
-$setup = "D:\AI\projects\sceneforge\build\sceneforge-setup.exe"
+$setup = "D:\AI\projects\kubriva\build\kubriva-setup.exe"
 & $setup                                    # окно: выбрать папку установки и папку работ, «Установить»
-& $setup --dir D:\AI\SceneForge --works D:\AI\my_works --silent --json   # тихая установка + отчёт JSON
-& "D:\AI\SceneForge\mcp-client.exe" --config D:\AI\my_works\sceneforge-mcp.json --tools sceneforge
+& $setup --dir D:\AI\Kubriva --works D:\AI\my_works --silent --json   # тихая установка + отчёт JSON
+& "D:\AI\Kubriva\mcp-client.exe" --config D:\AI\my_works\kubriva-mcp.json --tools kubriva
 ```
 
 ## CLI
 
 | Команда | Описание |
 |---|---|
-| `sceneforge validate <scene.json>` | Проверить сцену. Ошибки: `ERROR путь: сообщение (did you mean ...?)`. Коды: 0 — OK (возможны WARN), 2 — ошибки. |
-| `sceneforge info <scene.json>` | Сводка: настройки рендера, камера, узлы (меши/материалы/свет/скрытые), клипы, треки, timeline. |
-| `sceneforge render <scene.json> [опции]` | Отрендерить PNG. |
-| `sceneforge export <scene.json> -o <out.glb> [--fps N]` | Экспорт в бинарный glTF 2.0 (по умолчанию 30 fps). |
-| `sceneforge new <basic\|product\|animation\|empty> [-o file.json]` | Создать стартовую сцену (без `-o` печатает в stdout). |
-| `sceneforge view <scene.json>` | Открыть окно GUI (то же, что `sceneforge-gui.exe <scene.json>`). |
-| `sceneforge work save <scene.json> [--title <name>] [--id <id>] [--kind scene\|animation\|auto] [--no-preview] [--new] [--time <t>] [--json]` | Сохранить работу ИИ: один файл `<id>.sfwork.json` (сцена + встроенная миниатюра) в папке работ, заодно создаёт/обновляет универсальный `sceneforge-mcp.json`. По умолчанию обновляет работу с тем же id/названием (`--new` — всегда новый файл), `source: "json"`. `--json` печатает метаданные работы. |
-| `sceneforge work list [--json]` | Список работ в папке работ (новые сверху; чужие файлы игнорируются); в JSON есть `mcpConfig` — путь универсального MCP-конфига. |
-| `sceneforge work show <id\|title\|file>` | Напечатать JSON-конверт работы (сцена + превью). |
-| `sceneforge work delete <id\|title\|file>` | Удалить работу — удаляет её файл из папки работ. |
-| `sceneforge work mcp [--json]` | Создать папку (если её нет) и записать/обновить универсальный MCP-конфиг `sceneforge-mcp.json` в папке работ; печатает путь (с `--json` — `{worksDir, mcpConfig}`). |
-| `sceneforge mcp [--root <dir>] [--works <dir>] [--settings <file>]` | MCP-сервер по stdio (старый способ; для ИИ предпочтительнее `sceneforge-mcp.exe`). |
-| `sceneforge help` / `version` | Справка / версия. |
+| `kubriva validate <scene.json>` | Проверить сцену. Ошибки: `ERROR путь: сообщение (did you mean ...?)`. Коды: 0 — OK (возможны WARN), 2 — ошибки. |
+| `kubriva info <scene.json>` | Сводка: настройки рендера, камера, узлы (меши/материалы/свет/скрытые), клипы, треки, timeline. |
+| `kubriva render <scene.json> [опции]` | Отрендерить PNG. |
+| `kubriva export <scene.json> -o <out.glb> [--fps N]` | Экспорт в бинарный glTF 2.0 (по умолчанию 30 fps). |
+| `kubriva new <basic\|product\|animation\|empty> [-o file.json]` | Создать стартовую сцену (без `-o` печатает в stdout). |
+| `kubriva view <scene.json>` | Открыть окно GUI (то же, что `kubriva-gui.exe <scene.json>`). |
+| `kubriva work save <scene.json> [--title <name>] [--id <id>] [--kind scene\|animation\|auto] [--no-preview] [--new] [--time <t>] [--json]` | Сохранить работу ИИ: один файл `<id>.sfwork.json` (сцена + встроенная миниатюра) в папке работ, заодно создаёт/обновляет универсальный `kubriva-mcp.json`. По умолчанию обновляет работу с тем же id/названием (`--new` — всегда новый файл), `source: "json"`. `--json` печатает метаданные работы. |
+| `kubriva work list [--json]` | Список работ в папке работ (новые сверху; чужие файлы игнорируются); в JSON есть `mcpConfig` — путь универсального MCP-конфига. |
+| `kubriva work show <id\|title\|file>` | Напечатать JSON-конверт работы (сцена + превью). |
+| `kubriva work delete <id\|title\|file>` | Удалить работу — удаляет её файл из папки работ. |
+| `kubriva work mcp [--json]` | Создать папку (если её нет) и записать/обновить универсальный MCP-конфиг `kubriva-mcp.json` в папке работ; печатает путь (с `--json` — `{worksDir, mcpConfig}`). |
+| `kubriva mcp [--root <dir>] [--works <dir>] [--settings <file>]` | MCP-сервер по stdio (старый способ; для ИИ предпочтительнее `kubriva-mcp.exe`). |
+| `kubriva help` / `version` | Справка / версия. |
 
-Команды `work` принимают `--works <dir>` или `--settings <file>`; без них папка берётся из env `SCENEFORGE_WORKS`,
-затем из файла настроек GUI (`sceneforge-gui.settings.json` рядом с exe). Если папка не выбрана — код 1 и
+Команды `work` принимают `--works <dir>` или `--settings <file>`; без них папка берётся из env `KUBRIVA_WORKS`,
+затем из файла настроек GUI (`kubriva-gui.settings.json` рядом с exe). Если папка не выбрана — код 1 и
 подсказка `no works folder`. `work save --works <новая папка>` создаёт папку при первой записи.
 
 Опции `render`:
@@ -235,7 +235,7 @@ $setup = "D:\AI\projects\sceneforge\build\sceneforge-setup.exe"
 | `--sheet <file.png>` | Вместе с `--frames`: собрать контактный лист-сетку в один PNG. |
 | `--cols <N>` | Число колонок в контактном листе (по умолчанию ≈ квадратная сетка). |
 
-## GUI (`sceneforge-gui.exe`)
+## GUI (`kubriva-gui.exe`)
 
 Окно Win32 с дочерним OpenGL 3.3 core canvas (создаётся через `wglCreateContextAttribsARB`; если драйвер не
 даёт 3.3 — используется обычный контекст), меню, строка статуса, орбитальная камера, анимация в реальном времени.
@@ -280,24 +280,24 @@ Shadows, Studio Environment), **Animation** (Play/Pause, Restart, Timeline/Autop
 обновляется), после чего вкладка с превью появляется сверху.
 
 Справа на панели работ — кнопка **«Сбросить»**: после подтверждения выбор папки забывается (в
-`sceneforge-gui.settings.json` очищается `worksDir`), сгенерированный универсальный MCP-конфиг
-`sceneforge-mcp.json` удаляется из папки, а окно переходит в режим просмотра с кнопкой «Выбрать папку…».
-Сами работы (`.sfwork.json`) не удаляются; чужой файл `sceneforge-mcp*.json` (без маркера
-`"format": "sceneforge.mcp"`) тоже не трогается. То же действие — пункт меню «Работы → Сбросить папку работ и
-MCP…» и MCP-инструмент `sceneforge_gui_works {action: "reset"}`. Пункт «Работы → Записать MCP-конфиг в папку
+`kubriva-gui.settings.json` очищается `worksDir`), сгенерированный универсальный MCP-конфиг
+`kubriva-mcp.json` удаляется из папки, а окно переходит в режим просмотра с кнопкой «Выбрать папку…».
+Сами работы (`.sfwork.json`) не удаляются; чужой файл `kubriva-mcp*.json` (без маркера
+`"format": "kubriva.mcp"`) тоже не трогается. То же действие — пункт меню «Работы → Сбросить папку работ и
+MCP…» и MCP-инструмент `kubriva_gui_works {action: "reset"}`. Пункт «Работы → Записать MCP-конфиг в папку
 работ» пересоздаёт/обновляет конфиг вручную.
 
 **Папка работ.** При первом интерактивном запуске показывается диалог выбора папки (предлагается `works`
-рядом с exe или `..`); путь сохраняется в `sceneforge-gui.settings.json` рядом с exe
+рядом с exe или `..`); путь сохраняется в `kubriva-gui.settings.json` рядом с exe
 (`{"version":1,"worksDir":"..."}`, `--settings <file>` — другой файл) и при следующих запусках не спрашивается.
 Если сохранённая папка недоступна (удалена, нет прав, диск отключён) — вопрос «Выбрать другую папку?»;
 «Нет» — **режим просмотра**: вместо вкладок узкая полоса (30 px) с сообщением и кнопкой «Выбрать папку…»,
 сцены открываются, но работы не показываются и не сохраняются. Явный `--works <dir>` создаёт папку при первой
 записи. При выборе папки (диалог, старт, `--works`) и при сохранении работы в неё автоматически пишется
-универсальный MCP-конфиг `sceneforge-mcp.json` (см. «Универсальный MCP-конфиг в папке работ» ниже). В
+универсальный MCP-конфиг `kubriva-mcp.json` (см. «Универсальный MCP-конфиг в папке работ» ниже). В
 автоматическом режиме (`--mcp`, `--shot`, `--shot-window`, `--no-works`) диалоги не показываются.
 
-Опции командной строки `sceneforge-gui.exe`:
+Опции командной строки `kubriva-gui.exe`:
 
 | Опция | Значение |
 |---|---|
@@ -307,7 +307,7 @@ MCP…» и MCP-инструмент `sceneforge_gui_works {action: "reset"}`. �
 | `--pause` | Стартовать на паузе. |
 | `--width <n>`, `--height <n>` | Размер области просмотра 3D (по умолчанию 1180×800); панель работ и строка статуса добавляются к клиентской высоте окна. |
 | `--works <dir>`, `-w <dir>` | Папка работ ИИ (переопределяет сохранённую настройку; не записывается в настройки). |
-| `--settings <file>` | Файл настроек с `"worksDir"` (по умолчанию `sceneforge-gui.settings.json` рядом с exe). |
+| `--settings <file>` | Файл настроек с `"worksDir"` (по умолчанию `kubriva-gui.settings.json` рядом с exe). |
 | `--open-work <id\|title\|file>` | Открыть сохранённую работу при запуске (её вкладка станет активной; нет работы — код 2). |
 | `--no-works` | Режим просмотра: без вкладок работ и без диалогов. |
 | `--shot <out.png>` | Автоматика: нарисовать GL-кадр (ровно `width×height`), сохранить PNG и выйти (без диалогов). |
@@ -335,7 +335,7 @@ point-свет светит без теней.
 | `robot.json` | Персонаж-робот целиком из примитивов (37 узлов, своя иерархия, цвета материалов, 4 света) и 3 клипа: `idle`, `wave` (`easeOutBack`), `jump` (`easeOutBounce`); `timeline` переключает их кроссфейдами. |
 | `pistol.json` | **Детализированный пистолет** (77 узлов): `extrude` (затвор, рама, рукоять, магазин, спусковая скоба, пластины с вырезами и bevel), `lathe` (ствол, дульный срез, патрон, винты, прицелы), `sweep` (скоба), `helix` (возвратная пружина), `torus`/`box`/`cylinder`; отдельный пивот `pistol` и отдельный узел магазина `mag`; 4 клипа (`idle`, `fire`, `inspect`, `reload`, треки `visible` для вспышки и гильзы, `opacity`/`emissive`/`intensity` для вспышки и света) + `timeline` с `crossfade`. Сгенерирован `tools/gen_pistol.mjs`. |
 
-`basic`, `product`, `animation` созданы шаблонами `sceneforge new`; `showcase.json`, `robot.json` и `pistol.json`
+`basic`, `product`, `animation` созданы шаблонами `kubriva new`; `showcase.json`, `robot.json` и `pistol.json`
 написаны с нуля (пистолет — скриптом-генератором `tools/gen_pistol.mjs`, перезапуск: `node tools/gen_pistol.mjs`).
 
 ## Формат сцены
@@ -345,7 +345,7 @@ point-свет светит без теней.
 
 - **Подробное руководство для ИИ и людей**: [`AGENTS.md`](AGENTS.md)
 - **JSON Schema (draft 2020-12)**: [`schema/scene.schema.json`](schema/scene.schema.json)
-- В самом движке: `sceneforge help`, MCP-инструменты `sceneforge_docs` / `sceneforge_schema`.
+- В самом движке: `kubriva help`, MCP-инструменты `kubriva_docs` / `kubriva_schema`.
 
 ```json
 {
@@ -385,7 +385,7 @@ point-свет светит без теней.
 
 ```json
 {
-  "format": "sceneforge.work", "version": 1,
+  "format": "kubriva.work", "version": 1,
   "id": "my-pistol", "title": "Мой пистолет", "kind": "animation", "source": "mcp",
   "created": "2026-12-30T10:00:00Z", "updated": "2026-12-30T10:05:00Z",
   "nodes": 77, "clips": 4, "duration": 13.05,
@@ -400,44 +400,44 @@ point-свет светит без теней.
   `preview: false` / `--no-preview` — без миниатюры. `scene` — полный JSON сцены, так что файл самодостаточен.
 - Сохранение с тем же id/названием обновляет работу на месте (файл один, `created` сохраняется); `--new` /
   `overwrite: false` — всегда новый файл. Id — slug названия (кириллица сохраняется), явный `id` — как указан.
-- В папке могут лежать и другие файлы: читаются только `*.sfwork.json` с `"format": "sceneforge.work"` и
+- В папке могут лежать и другие файлы: читаются только `*.sfwork.json` с `"format": "kubriva.work"` и
   объектом `"scene"`; чужие и битые файлы игнорируются при листинге и никогда не удаляются.
 
-**Где лежит папка работ** (одинаково для GUI, `sceneforge-mcp.exe`, `sceneforge-connect.exe` и CLI `work`):
-`--works <dir>` (у CLI также `-w`) → env `SCENEFORGE_WORKS` → файл настроек
-`sceneforge-gui.settings.json` рядом с exe (`{"version":1,"worksDir":"..."}`; другой файл — `--settings <file>`
-или env `SCENEFORGE_SETTINGS`). GUI записывает выбранную при первом запуске папку в этот файл, поэтому
-`sceneforge-mcp.exe` без `--works` сразу сохраняет работы туда же, куда смотрит окно.
+**Где лежит папка работ** (одинаково для GUI, `kubriva-mcp.exe`, `kubriva-connect.exe` и CLI `work`):
+`--works <dir>` (у CLI также `-w`) → env `KUBRIVA_WORKS` → файл настроек
+`kubriva-gui.settings.json` рядом с exe (`{"version":1,"worksDir":"..."}`; другой файл — `--settings <file>`
+или env `KUBRIVA_SETTINGS`). GUI записывает выбранную при первом запуске папку в этот файл, поэтому
+`kubriva-mcp.exe` без `--works` сразу сохраняет работы туда же, куда смотрит окно.
 
 | Кто | Как работает с работами |
 |---|---|
-| GUI `sceneforge-gui.exe` | Вкладки сверху окна (превью, название, «×»), клик — открыть в 3D-вьюере, «×» — удалить файл; справа кнопка «Сбросить» (забыть папку и удалить `sceneforge-mcp.json`); меню «Работы» (папка, обновить, записать MCP-конфиг, сохранить сцену, проводник, сбросить), `F6`, `--open-work <id>`, режим просмотра без папки. |
-| MCP (headless / GUI / connect) | Инструменты `sceneforge_save_work`, `sceneforge_list_works`, `sceneforge_load_work`, `sceneforge_delete_work`; ресурсы `sceneforge://works` (список JSON) и `sceneforge://works/<id>` (JSON работы) — только если папка работ настроена. `save_work`/`list_works` поддерживают универсальный `sceneforge-mcp.json` актуальным. |
-| GUI MCP (`--mcp`) | То же + `sceneforge_gui_works` (`list/refresh/open/delete/save/reset`) для вкладок живого окна; после сохранения/удаления вкладки обновляются сразу. |
-| CLI `sceneforge work` | `save <scene.json>`, `list`, `show <ref>`, `delete <ref>`, `mcp`; `--json`, `--title`, `--id`, `--kind`, `--no-preview`, `--new`, `--time`, `--works`, `--settings`. |
+| GUI `kubriva-gui.exe` | Вкладки сверху окна (превью, название, «×»), клик — открыть в 3D-вьюере, «×» — удалить файл; справа кнопка «Сбросить» (забыть папку и удалить `kubriva-mcp.json`); меню «Работы» (папка, обновить, записать MCP-конфиг, сохранить сцену, проводник, сбросить), `F6`, `--open-work <id>`, режим просмотра без папки. |
+| MCP (headless / GUI / connect) | Инструменты `kubriva_save_work`, `kubriva_list_works`, `kubriva_load_work`, `kubriva_delete_work`; ресурсы `kubriva://works` (список JSON) и `kubriva://works/<id>` (JSON работы) — только если папка работ настроена. `save_work`/`list_works` поддерживают универсальный `kubriva-mcp.json` актуальным. |
+| GUI MCP (`--mcp`) | То же + `kubriva_gui_works` (`list/refresh/open/delete/save/reset`) для вкладок живого окна; после сохранения/удаления вкладки обновляются сразу. |
+| CLI `kubriva work` | `save <scene.json>`, `list`, `show <ref>`, `delete <ref>`, `mcp`; `--json`, `--title`, `--id`, `--kind`, `--no-preview`, `--new`, `--time`, `--works`, `--settings`. |
 
-### Универсальный MCP-конфиг в папке работ (`sceneforge-mcp.json`)
+### Универсальный MCP-конфиг в папке работ (`kubriva-mcp.json`)
 
-В выбранной папке работ SceneForge автоматически держит **один универсальный MCP-конфиг для всех ИИ-клиентов** —
-`sceneforge-mcp.json` (рядом с работами; создаётся/обновляется при сохранении работы, старте и выборе папки в GUI,
-`work mcp`, `sceneforge_list_works`). Он привязан к этой папке и всегда указывает на `sceneforge-mcp.exe` с
+В выбранной папке работ Kubriva автоматически держит **один универсальный MCP-конфиг для всех ИИ-клиентов** —
+`kubriva-mcp.json` (рядом с работами; создаётся/обновляется при сохранении работы, старте и выборе папки в GUI,
+`work mcp`, `kubriva_list_works`). Он привязан к этой папке и всегда указывает на `kubriva-mcp.exe` с
 `--root <проект>` и `--works <папка работ>`:
 
 ```json
 {
-  "format": "sceneforge.mcp", "version": 1, "generatedBy": "SceneForge",
-  "worksDir": "D:\\AI\\my_works", "root": "D:\\AI\\projects\\sceneforge",
+  "format": "kubriva.mcp", "version": 1, "generatedBy": "Kubriva",
+  "worksDir": "D:\\AI\\my_works", "root": "D:\\AI\\projects\\kubriva",
   "mcpServers": {
-    "sceneforge": {
-      "command": "D:\\AI\\projects\\sceneforge\\build\\sceneforge-mcp.exe",
-      "args": ["--root", "D:\\AI\\projects\\sceneforge", "--works", "D:\\AI\\my_works"],
-      "cwd": "D:\\AI\\projects\\sceneforge", "timeout": 120
+    "kubriva": {
+      "command": "D:\\AI\\projects\\kubriva\\build\\kubriva-mcp.exe",
+      "args": ["--root", "D:\\AI\\projects\\kubriva", "--works", "D:\\AI\\my_works"],
+      "cwd": "D:\\AI\\projects\\kubriva", "timeout": 120
     }
   },
   "mcp": {
-    "sceneforge": {
+    "kubriva": {
       "type": "local",
-      "command": ["D:\\AI\\projects\\sceneforge\\build\\sceneforge-mcp.exe", "--root", "D:\\AI\\projects\\sceneforge", "--works", "D:\\AI\\my_works"],
+      "command": ["D:\\AI\\projects\\kubriva\\build\\kubriva-mcp.exe", "--root", "D:\\AI\\projects\\kubriva", "--works", "D:\\AI\\my_works"],
       "enabled": true
     }
   }
@@ -445,103 +445,103 @@ point-свет светит без теней.
 ```
 
 - Блок `mcpServers` читают `mcp-client.exe`, Claude Desktop, Cursor и др.; блок `mcp` — OpenCode. Один файл
-  подходит любому клиенту (проверка: `mcp-client.exe --config <папка работ>\sceneforge-mcp.json --tools sceneforge`).
+  подходит любому клиенту (проверка: `mcp-client.exe --config <папка работ>\kubriva-mcp.json --tools kubriva`).
 - Папку работ пользователь выбирает как угодно (в GUI — тем же выбором папки, что и для сохранений); конфиг
-  создаётся/обновляется автоматически именно в этой папке. Если имя `sceneforge-mcp.json` уже занято чужим файлом
-  (без маркера `"format": "sceneforge.mcp"`), он не перезаписывается — берётся `sceneforge-mcp-1.json`, `-2` и т.д.
+  создаётся/обновляется автоматически именно в этой папке. Если имя `kubriva-mcp.json` уже занято чужим файлом
+  (без маркера `"format": "kubriva.mcp"`), он не перезаписывается — берётся `kubriva-mcp-1.json`, `-2` и т.д.
 - **Сбросить**: кнопка «Сбросить» на панели работ, пункт меню «Работы → Сбросить папку работ и MCP…» или
-  `sceneforge_gui_works {action: "reset"}` очищают выбор папки в настройках и удаляют только сгенерированные
-  SceneForge конфиги (`format: "sceneforge.mcp"`); работы и чужие файлы остаются. После этого окно — в режиме
+  `kubriva_gui_works {action: "reset"}` очищают выбор папки в настройках и удаляют только сгенерированные
+  Kubriva конфиги (`format: "kubriva.mcp"`); работы и чужие файлы остаются. После этого окно — в режиме
   просмотра, можно выбрать другую папку («Выбрать папку…»), и конфиг появится в ней.
-- Вручную: `sceneforge work mcp [--works <dir> | --settings <file>] [--json]`; в GUI — «Работы → Записать
+- Вручную: `kubriva work mcp [--works <dir> | --settings <file>] [--json]`; в GUI — «Работы → Записать
   MCP-конфиг в папку работ». `root` определяется автоматически (текущая папка с `examples/`/`schema/`, иначе
   каталог проекта рядом с exe).
 
-## Установщик и обновление (`sceneforge-setup.exe`)
+## Установщик и обновление (`kubriva-setup.exe`)
 
-Отдельная программа `sceneforge-setup.exe` ставит SceneForge в **любую выбранную пользователем папку** и сразу
+Отдельная программа `kubriva-setup.exe` ставит Kubriva в **любую выбранную пользователем папку** и сразу
 создаёт там всё необходимое, включая MCP-конфиги. В установщик уже встроены пять программ, примеры, схема и
 документация — достаточно одного exe. Сеть нужна только для кнопки «Обновление» / `--check-update` / `--update`
-(GitHub Releases репозитория `rpa861-ship-it/sceneforge`, WinHTTP + проверка SHA-256).
+(GitHub Releases репозитория `rpa861-ship-it/kubriva`, WinHTTP + проверка SHA-256).
 
 ```powershell
-# Окно: выбор режима («Установить SceneForge в выбранную папку» или «У меня уже есть движок — выбрать папку
-# с файлами SceneForge»), папки установки и работ, «Установить» / «Обновить файлы», «Обновление» (GitHub), журнал
-& D:\AI\projects\sceneforge\build\sceneforge-setup.exe
+# Окно: выбор режима («Установить Kubriva в выбранную папку» или «У меня уже есть движок — выбрать папку
+# с файлами Kubriva»), папки установки и работ, «Установить» / «Обновить файлы», «Обновление» (GitHub), журнал
+& D:\AI\projects\kubriva\build\kubriva-setup.exe
 
 # Открыть окно сразу в режиме «движок уже есть» с выбранной папкой
-& D:\AI\projects\sceneforge\build\sceneforge-setup.exe --existing D:\TEST
+& D:\AI\projects\kubriva\build\kubriva-setup.exe --existing D:\TEST
 
 # Тихая установка / обновление существующей папки (для скриптов и автотестов)
-& D:\AI\projects\sceneforge\build\sceneforge-setup.exe --dir D:\AI\SceneForge --works D:\AI\my_works --silent --json
-& D:\AI\projects\sceneforge\build\sceneforge-setup.exe --existing D:\TEST --silent --json
+& D:\AI\projects\kubriva\build\kubriva-setup.exe --dir D:\AI\Kubriva --works D:\AI\my_works --silent --json
+& D:\AI\projects\kubriva\build\kubriva-setup.exe --existing D:\TEST --silent --json
 
 # Проверка обновлений на GitHub (JSON или текст; код 0 — проверка удалась, 1 — ошибка сети/сервера)
-& D:\AI\projects\sceneforge\build\sceneforge-setup.exe --check-update --json
+& D:\AI\projects\kubriva\build\kubriva-setup.exe --check-update --json
 
-# Скачать новый sceneforge-setup.exe из последнего релиза, проверить SHA-256 и установить в папку
-& D:\AI\projects\sceneforge\build\sceneforge-setup.exe --update --existing D:\TEST --json
-& D:\AI\projects\sceneforge\build\sceneforge-setup.exe --version    # SceneForge Setup 1.1.0
-& D:\AI\projects\sceneforge\build\sceneforge-setup.exe --help
+# Скачать новый kubriva-setup.exe из последнего релиза, проверить SHA-256 и установить в папку
+& D:\AI\projects\kubriva\build\kubriva-setup.exe --update --existing D:\TEST --json
+& D:\AI\projects\kubriva\build\kubriva-setup.exe --version    # Kubriva Setup 1.2.0
+& D:\AI\projects\kubriva\build\kubriva-setup.exe --help
 ```
 
 **Режимы работы**
 
-- **Новая установка** (`--dir <папка>` или радиокнопка «Установить SceneForge в выбранную папку»): записывает
+- **Новая установка** (`--dir <папка>` или радиокнопка «Установить Kubriva в выбранную папку»): записывает
   программы, примеры, схему, документацию, настройки и MCP-конфиги; если в папке уже есть движок, окно само
   переключается в режим «уже есть», а `--dir` по-прежнему работает как установка/переустановка.
 - **Движок уже есть** (`--existing <папка>` или радиокнопка «У меня уже есть движок — выбрать папку с файлами
-  SceneForge»): установщик проверяет, что в папке действительно есть файлы SceneForge (`sceneforge.exe`,
-  `sceneforge-gui.exe`, `sceneforge-mcp.exe`, `sceneforge-connect.exe`, `mcp-client.exe`); если их нет —
+  Kubriva»): установщик проверяет, что в папке действительно есть файлы Kubriva (`kubriva.exe`,
+  `kubriva-gui.exe`, `kubriva-mcp.exe`, `kubriva-connect.exe`, `mcp-client.exe`); если их нет —
   ошибка (exit 1, `ok:false`, в папку ничего не пишется). Если есть — обновляет/восстанавливает программы,
   примеры, схему, документацию и конфиги, **сохраняя** работы `*.sfwork.json`, выбранную папку работ, настройки
-  и чужие файлы. В окне под полем папки показывается строка «Движок найден: …» / «Файлы SceneForge не найдены…».
-- В окне: радиокнопки режима, поля «Папка SceneForge» и «Папка работ ИИ» с кнопками «Обзор…», строка
-  автоопределения движка, галочка «Запустить SceneForge после установки», кнопки «Установить» / «Обновить файлы»
+  и чужие файлы. В окне под полем папки показывается строка «Движок найден: …» / «Файлы Kubriva не найдены…».
+- В окне: радиокнопки режима, поля «Папка Kubriva» и «Папка работ ИИ» с кнопками «Обзор…», строка
+  автоопределения движка, галочка «Запустить Kubriva после установки», кнопки «Установить» / «Обновить файлы»
   (меняется по режиму), **«Обновление»**, «Открыть папку», «Закрыть», журнал и прогресс-бар. Ошибки показываются
   в журнале и в окне сообщения.
 - **Обновление** (кнопка «Обновление» в окне, `--check-update`, `--update`): запрашивает
-  `https://api.github.com/repos/rpa861-ship-it/sceneforge/releases/latest` (WinHTTP, редиректы, для localhost —
-  без системного прокси), сравнивает `tag_name` с версией установщика, берёт ассет `sceneforge-setup.exe` (или
+  `https://api.github.com/repos/rpa861-ship-it/kubriva/releases/latest` (WinHTTP, редиректы, для localhost —
+  без системного прокси), сравнивает `tag_name` с версией установщика, берёт ассет `kubriva-setup.exe` (или
   первый `*.exe` со словом `setup`). Если версия новее — скачивает во временную папку, сверяет размер и
   `digest` (`sha256:<hex>`, если GitHub его отдал; несовпадение — отказ до установки) и запускает скачанный
   сетап тихо в выбранную папку (`--silent --json`), показывая прогресс и журнал. В окне перед установкой —
   подтверждение с номером версии и текстом «Что нового» из релиза. Свой exe установщик копирует в папку установки
-  (`<dir>\sceneforge-setup.exe`), поэтому папка может обновляться сама; если сетап запущен из самой папки
-  установки, перед заменой он переименовывает себя в `sceneforge-setup.exe.old`, а при следующем запуске
+  (`<dir>\kubriva-setup.exe`), поэтому папка может обновляться сама; если сетап запущен из самой папки
+  установки, перед заменой он переименовывает себя в `kubriva-setup.exe.old`, а при следующем запуске
   удаляет остаток (при невозможности удалить — `MOVEFILE_DELAY_UNTIL_REBOOT`).
 - Для тестов и зеркал URL JSON последнего релиза переопределяется `--update-url <url>` или env
-  `SCENEFORGE_UPDATE_URL`, репозиторий — `--update-repo <owner/repo>` или env `SCENEFORGE_UPDATE_REPO`.
+  `KUBRIVA_UPDATE_URL`, репозиторий — `--update-repo <owner/repo>` или env `KUBRIVA_UPDATE_REPO`.
   Без токена GitHub API даёт 60 запросов/час на IP.
 - Будущие релизы публикуются скриптом `tools\publish-release.mjs` (GitHub REST API, без git/gh): тег →
-  release → загрузка `build\sceneforge-setup.exe` ассетом `sceneforge-setup.exe` (см. `--help` скрипта).
+  release → загрузка `build\kubriva-setup.exe` ассетом `kubriva-setup.exe` (см. `--help` скрипта).
 
 **Что появляется в выбранной папке установки `<dir>`** (папка работ по умолчанию — `<dir>\works`, если `--works`
-не задан и в папке ещё нет `sceneforge-gui.settings.json`):
+не задан и в папке ещё нет `kubriva-gui.settings.json`):
 
 | Что | Куда |
 |---|---|
-| Программы | `<dir>\sceneforge.exe`, `sceneforge-mcp.exe`, `sceneforge-gui.exe`, `sceneforge-connect.exe`, `mcp-client.exe` |
-| Сам установщик | `<dir>\sceneforge-setup.exe` (копия запущенного сетапа — для кнопки «Обновление»; в `files[]` не входит, поле `setupCopy`) |
+| Программы | `<dir>\kubriva.exe`, `kubriva-mcp.exe`, `kubriva-gui.exe`, `kubriva-connect.exe`, `mcp-client.exe` |
+| Сам установщик | `<dir>\kubriva-setup.exe` (копия запущенного сетапа — для кнопки «Обновление»; в `files[]` не входит, поле `setupCopy`) |
 | Примеры и схема | `<dir>\examples\*.json` (7 файлов), `<dir>\schema\scene.schema.json` |
 | Документация | `<dir>\README.md`, `<dir>\AGENTS.md` |
-| Настройки GUI | `<dir>\sceneforge-gui.settings.json` → `{"version": 1, "worksDir": "<папка работ>"}` |
-| Универсальный MCP-конфиг | `<dir>\sceneforge-mcp.json` **и** `<папка работ>\sceneforge-mcp.json` — блоки `mcpServers` + `mcp`, `root` = `<dir>`, `worksDir` = папка работ, `command` = `<dir>\sceneforge-mcp.exe` |
-| Конфиг для `mcp-client.exe` / Claude Desktop / Cursor | `<dir>\mcp_servers.json` (`mcpServers.sceneforge` → `<dir>\sceneforge-mcp.exe --root <dir> --works <папка работ>`) |
-| Конфиг для OpenCode | `<dir>\opencode.json` (`mcp.sceneforge` → `type: "local"`, `command` массивом, `enabled: true`) |
+| Настройки GUI | `<dir>\kubriva-gui.settings.json` → `{"version": 1, "worksDir": "<папка работ>"}` |
+| Универсальный MCP-конфиг | `<dir>\kubriva-mcp.json` **и** `<папка работ>\kubriva-mcp.json` — блоки `mcpServers` + `mcp`, `root` = `<dir>`, `worksDir` = папка работ, `command` = `<dir>\kubriva-mcp.exe` |
+| Конфиг для `mcp-client.exe` / Claude Desktop / Cursor | `<dir>\mcp_servers.json` (`mcpServers.kubriva` → `<dir>\kubriva-mcp.exe --root <dir> --works <папка работ>`) |
+| Конфиг для OpenCode | `<dir>\opencode.json` (`mcp.kubriva` → `type: "local"`, `command` массивом, `enabled: true`) |
 
-- Папка работ создаётся автоматически (если её нет) и запоминается в `sceneforge-gui.settings.json`, поэтому
-  установленный `sceneforge-gui.exe` при первом же запуске открывает именно её и видит работы; `sceneforge-mcp.exe`,
+- Папка работ создаётся автоматически (если её нет) и запоминается в `kubriva-gui.settings.json`, поэтому
+  установленный `kubriva-gui.exe` при первом же запуске открывает именно её и видит работы; `kubriva-mcp.exe`,
   `mcp-client.exe` и CLI из `<dir>` тоже работают без дополнительных настроек (`mcp-client.exe` без `--config`
   берёт `mcp_servers.json` из папки установки, универсальный конфиг проверяется через
-  `mcp-client.exe --config <папка работ>\sceneforge-mcp.json --list/--check/--tools`).
+  `mcp-client.exe --config <папка работ>\kubriva-mcp.json --list/--check/--tools`).
 - **Повторная установка** в ту же папку обновляет программы и документацию, восстанавливает недостающие файлы и
-  конфиги SceneForge, но сохраняет выбранную ранее папку работ (если `--works` не указан), все работы
+  конфиги Kubriva, но сохраняет выбранную ранее папку работ (если `--works` не указан), все работы
   `*.sfwork.json`, чужие файлы и чужие `mcp_servers.json` / `opencode.json` (они не перезаписываются — попадают в
-  `skipped` отчёта). Универсальный `sceneforge-mcp.json` при занятом имени чужим файлом пишется как
-  `sceneforge-mcp-1.json` (правило то же, что у `worksWriteMcpConfig`).
+  `skipped` отчёта). Универсальный `kubriva-mcp.json` при занятом имени чужим файлом пишется как
+  `kubriva-mcp-1.json` (правило то же, что у `worksWriteMcpConfig`).
 - Тихий режим: `--dir <папка>` или `--existing <папка>`, `--works <папка>`, `--silent`, `--json`, `--run` /
-  `--no-run` (запуск установленного `sceneforge-gui.exe`). Отчёт JSON установки: `ok`, `error`, `target`,
+  `--no-run` (запуск установленного `kubriva-gui.exe`). Отчёт JSON установки: `ok`, `error`, `target`,
   `worksDir`, `settings`, `settingsPreserved`, `mcpConfig`, `targetMcpConfig`, `mcpServersConfig`,
   `opencodeConfig`, `mcpConfigs[]`, `files[]`, `skipped[]`, `mode` (`install`/`existing`), `engineFiles[]`
   (что нашлось в папке до записи), `setupCopy`, `setupCopyError`. Отчёт `--check-update --json`: `ok`, `error`,
@@ -554,7 +554,7 @@ point-свет светит без теней.
 
 ## MCP-сервер для ИИ-агентов
 
-### Headless: `sceneforge-mcp.exe` (13 инструментов)
+### Headless: `kubriva-mcp.exe` (13 инструментов)
 
 Запускается без аргументов; транспорт — stdio (по одному JSON-RPC 2.0 сообщению на строку), логи не пишет,
 ничего не пишет в stderr, по EOF на stdin завершается с кодом 0. `--root <dir>` — рабочая папка для
@@ -562,22 +562,22 @@ point-свет светит без теней.
 
 | Инструмент | Назначение |
 |---|---|
-| `sceneforge_docs` | Справочник формата (текст `AGENTS.md`-уровня, включая обе программы и новые меши). |
-| `sceneforge_schema` | JSON Schema сцены. |
-| `sceneforge_new_scene` | Стартовая сцена (`template`: `basic`, `product`, `animation`, `empty`). |
-| `sceneforge_validate` | Валидация с подсказками. |
-| `sceneforge_describe` | Сводка по сцене + мировые позиции узлов в момент `time`. |
-| `sceneforge_render` | Рендер кадра → **изображение PNG** (+ текст). Параметры: `time`, `width`, `height`, `ssaa`, `out`, `camera`. |
-| `sceneforge_render_frames` | До 12 кадров за вызов → несколько PNG (проверка анимации). |
-| `sceneforge_export_glb` | Экспорт `.glb` (`out` относительно `--root`, `fps`). |
-| `sceneforge_save_work` | Сохранить сцену/анимацию как работу: `scene` (объект/JSON-строка/путь), `title?`, `id?`, `kind?` (`scene/animation/auto`), `overwrite?` (true), `preview?` (true), `time?` (0.35). Валидирует сцену, рендерит превью, пишет `<id>.sfwork.json` с `source: "mcp"`; в ответе `id`, `file`, `uri` и **картинка-превью PNG** (ИИ видит, что сохранил). |
-| `sceneforge_list_works` | JSON `{worksDir, mcpConfig, count, works: [{id, title, kind, source, file, uri, created, updated, nodes, clips, duration, hasPreview}]}` (новые сверху; `mcpConfig` — путь универсального `sceneforge-mcp.json`, который обновляется при вызове). |
-| `sceneforge_load_work` | `work` (id / title / имя файла) → полный JSON работы (метаданные, `preview`, `scene`) и встроенное превью PNG-картинкой. |
-| `sceneforge_view_work` | `work` (id / title / имя файла) + `time?` (0), `times?` (до 12 кадров), `clip?` (только этот клип, время от него), `width?`, `height?`, `ssaa?`, `out?`, `outDir?`, `prefix?`, `camera?` → **PNG-картинка(и)** любой сохранённой работы: посмотреть, что получилось; один момент, раскадровка анимации или конкретный клип. В remote-режиме картинки уменьшаются так же, как у `render`/`render_frames`. |
-| `sceneforge_delete_work` | `work` (id / title / имя файла) → удаляет файл работы из папки (вкладка в GUI исчезает). |
+| `kubriva_docs` | Справочник формата (текст `AGENTS.md`-уровня, включая обе программы и новые меши). |
+| `kubriva_schema` | JSON Schema сцены. |
+| `kubriva_new_scene` | Стартовая сцена (`template`: `basic`, `product`, `animation`, `empty`). |
+| `kubriva_validate` | Валидация с подсказками. |
+| `kubriva_describe` | Сводка по сцене + мировые позиции узлов в момент `time`. |
+| `kubriva_render` | Рендер кадра → **изображение PNG** (+ текст). Параметры: `time`, `width`, `height`, `ssaa`, `out`, `camera`. |
+| `kubriva_render_frames` | До 12 кадров за вызов → несколько PNG (проверка анимации). |
+| `kubriva_export_glb` | Экспорт `.glb` (`out` относительно `--root`, `fps`). |
+| `kubriva_save_work` | Сохранить сцену/анимацию как работу: `scene` (объект/JSON-строка/путь), `title?`, `id?`, `kind?` (`scene/animation/auto`), `overwrite?` (true), `preview?` (true), `time?` (0.35). Валидирует сцену, рендерит превью, пишет `<id>.sfwork.json` с `source: "mcp"`; в ответе `id`, `file`, `uri` и **картинка-превью PNG** (ИИ видит, что сохранил). |
+| `kubriva_list_works` | JSON `{worksDir, mcpConfig, count, works: [{id, title, kind, source, file, uri, created, updated, nodes, clips, duration, hasPreview}]}` (новые сверху; `mcpConfig` — путь универсального `kubriva-mcp.json`, который обновляется при вызове). |
+| `kubriva_load_work` | `work` (id / title / имя файла) → полный JSON работы (метаданные, `preview`, `scene`) и встроенное превью PNG-картинкой. |
+| `kubriva_view_work` | `work` (id / title / имя файла) + `time?` (0), `times?` (до 12 кадров), `clip?` (только этот клип, время от него), `width?`, `height?`, `ssaa?`, `out?`, `outDir?`, `prefix?`, `camera?` → **PNG-картинка(и)** любой сохранённой работы: посмотреть, что получилось; один момент, раскадровка анимации или конкретный клип. В remote-режиме картинки уменьшаются так же, как у `render`/`render_frames`. |
+| `kubriva_delete_work` | `work` (id / title / имя файла) → удаляет файл работы из папки (вкладка в GUI исчезает). |
 
-Ресурсы: `sceneforge://guide`, `sceneforge://schema`; если папка работ настроена и читается — ещё
-`sceneforge://works` (JSON-список, как у `list_works`) и `sceneforge://works/<id>` (JSON работы, как у
+Ресурсы: `kubriva://guide`, `kubriva://schema`; если папка работ настроена и читается — ещё
+`kubriva://works` (JSON-список, как у `list_works`) и `kubriva://works/<id>` (JSON работы, как у
 `load_work`), по одному на каждую работу. Без папки работ ресурсов 2, а `save/list/load/view_work/delete_work` отвечают
 `isError` с подсказкой `works folder is not selected...`. Реализованы `initialize`, `ping`, `tools/list`,
 `tools/call`, `resources/list`, `resources/read`, `prompts/list`; уведомления игнорируются без ответа.
@@ -587,9 +587,9 @@ point-свет светит без теней.
 ```json
 {
   "mcp": {
-    "sceneforge": {
+    "kubriva": {
       "type": "local",
-      "command": ["D:\\AI\\projects\\sceneforge\\build\\sceneforge-mcp.exe", "--root", "D:\\AI\\projects\\sceneforge"],
+      "command": ["D:\\AI\\projects\\kubriva\\build\\kubriva-mcp.exe", "--root", "D:\\AI\\projects\\kubriva"],
       "enabled": true
     }
   }
@@ -601,31 +601,31 @@ point-свет светит без теней.
 ```json
 {
   "mcpServers": {
-    "sceneforge": {
-      "command": "D:\\AI\\projects\\sceneforge\\build\\sceneforge-mcp.exe",
-      "args": ["--root", "D:\\AI\\projects\\sceneforge"]
+    "kubriva": {
+      "command": "D:\\AI\\projects\\kubriva\\build\\kubriva-mcp.exe",
+      "args": ["--root", "D:\\AI\\projects\\kubriva"]
     }
   }
 }
 ```
 
-### Живое окно: `sceneforge-gui.exe --mcp` (13 общих + 6 GUI-инструментов)
+### Живое окно: `kubriva-gui.exe --mcp` (13 общих + 6 GUI-инструментов)
 
-Запустите окно с `--mcp`, и тот же процесс станет MCP-сервером (`serverInfo.name = "sceneforge-gui"`). Команды
+Запустите окно с `--mcp`, и тот же процесс станет MCP-сервером (`serverInfo.name = "kubriva-gui"`). Команды
 выполняются на UI-потоке (окно обновляется на глазах у человека), ответы идут в stdout. При закрытии stdin окно
-закрывается и процесс выходит с кодом 0. Общие инструменты (включая `sceneforge_save_work/list_works/
+закрывается и процесс выходит с кодом 0. Общие инструменты (включая `kubriva_save_work/list_works/
 load_work/view_work/delete_work`) работают в этом же процессе с тем же `--works`/настройками; сохранённые/удалённые работы
-сразу появляются/исчезают во вкладках окна. В состоянии `sceneforge_gui_state` есть `work` (id открытой работы
-или `null`), `worksEnabled`, `worksViewOnly`, `worksDir`, `mcpConfig` (путь универсального `sceneforge-mcp.json`).
+сразу появляются/исчезают во вкладках окна. В состоянии `kubriva_gui_state` есть `work` (id открытой работы
+или `null`), `worksEnabled`, `worksViewOnly`, `worksDir`, `mcpConfig` (путь универсального `kubriva-mcp.json`).
 
 | Инструмент | Аргументы | Назначение |
 |---|---|---|
-| `sceneforge_gui_open` | `scene` (объект/JSON-строка/путь), `clip?`, `time?`, `playing?` | Открыть сцену в окне; вернуть состояние. |
-| `sceneforge_gui_control` | `action?` (`play/pause/toggle/restart/step/timeline`), `step?`, `time?`, `playing?`, `clip?` (имя/индекс/`"timeline"`), `speed?`, `shadows?`, `environment?`, `camera?` (`yaw`/`pitch` в градусах, `dist`, `target`, `position`, `fov`, `fit`), `reload?` | Управление воспроизведением, клипом, камерой, переключателями. `time` применяется после `clip`/`action`. |
-| `sceneforge_gui_state` | — | JSON: сцена, клипы, режим, время, playing, камера, canvas, fps. |
-| `sceneforge_gui_screenshot` | `out?` | PNG живого GL-кадра окна (glReadPixels back buffer), опционально сохранить в `out`. |
-| `sceneforge_gui_render` | `width?`, `height?`, `ssaa?`, `out?` | Софтверный рендер текущей сцены/камеры/режима/времени окна (эталонное качество). |
-| `sceneforge_gui_works` | `action?` (`list/refresh/open/delete/save/reset`), `work?` (id/title/файл для open/delete), `title?`, `id?`, `kind?`, `overwrite?`, `preview?` (для save) | Вкладки работ ИИ в живом окне. `list`/`refresh` → `{worksDir, mcpConfig, enabled, viewOnly, count, active, works[]}`; `open` загружает работу в 3D-вьюер (вкладка активна); `delete` удаляет файл работы и вкладку; `save` сохраняет текущую сцену окна с `source: "gui"`; `reset` — как кнопка «Сбросить»: забыть папку, удалить сгенерированный `sceneforge-mcp.json`, режим просмотра (возвращает `reset`, `previousWorksDir`, `removedMcpConfigs`). |
+| `kubriva_gui_open` | `scene` (объект/JSON-строка/путь), `clip?`, `time?`, `playing?` | Открыть сцену в окне; вернуть состояние. |
+| `kubriva_gui_control` | `action?` (`play/pause/toggle/restart/step/timeline`), `step?`, `time?`, `playing?`, `clip?` (имя/индекс/`"timeline"`), `speed?`, `shadows?`, `environment?`, `camera?` (`yaw`/`pitch` в градусах, `dist`, `target`, `position`, `fov`, `fit`), `reload?` | Управление воспроизведением, клипом, камерой, переключателями. `time` применяется после `clip`/`action`. |
+| `kubriva_gui_state` | — | JSON: сцена, клипы, режим, время, playing, камера, canvas, fps. |
+| `kubriva_gui_screenshot` | `out?` | PNG живого GL-кадра окна (glReadPixels back buffer), опционально сохранить в `out`. |
+| `kubriva_gui_render` | `width?`, `height?`, `ssaa?`, `out?` | Софтверный рендер текущей сцены/камеры/режима/времени окна (эталонное качество). |
+| `kubriva_gui_works` | `action?` (`list/refresh/open/delete/save/reset`), `work?` (id/title/файл для open/delete), `title?`, `id?`, `kind?`, `overwrite?`, `preview?` (для save) | Вкладки работ ИИ в живом окне. `list`/`refresh` → `{worksDir, mcpConfig, enabled, viewOnly, count, active, works[]}`; `open` загружает работу в 3D-вьюер (вкладка активна); `delete` удаляет файл работы и вкладку; `save` сохраняет текущую сцену окна с `source: "gui"`; `reset` — как кнопка «Сбросить»: забыть папку, удалить сгенерированный `kubriva-mcp.json`, режим просмотра (возвращает `reset`, `previousWorksDir`, `removedMcpConfigs`). |
 
 Конфиг для OpenCode (окно с живым управлением; к `--root` можно добавить `--works <папка работ>`, хотя по
 умолчанию папка берётся из настроек, выбранных в GUI):
@@ -633,18 +633,18 @@ load_work/view_work/delete_work`) работают в этом же процес
 ```json
 {
   "mcp": {
-    "sceneforge-live": {
+    "kubriva-live": {
       "type": "local",
-      "command": ["D:\\AI\\projects\\sceneforge\\build\\sceneforge-gui.exe", "--mcp", "--root", "D:\\AI\\projects\\sceneforge"],
+      "command": ["D:\\AI\\projects\\kubriva\\build\\kubriva-gui.exe", "--mcp", "--root", "D:\\AI\\projects\\kubriva"],
       "enabled": true
     }
   }
 }
 ```
 
-## Remote MCP для Claude с телефона (`sceneforge-connect.exe`)
+## Remote MCP для Claude с телефона (`kubriva-connect.exe`)
 
-Программа запускается двойным кликом (или из консоли) и сама делает всё для подключения SceneForge как
+Программа запускается двойным кликом (или из консоли) и сама делает всё для подключения Kubriva как
 пользовательского remote-MCP коннектора:
 
 1. поднимает локальный MCP-сервер Streamable HTTP только на `127.0.0.1` (наружу не смотрит);
@@ -656,7 +656,7 @@ load_work/view_work/delete_work`) работают в этом же процес
 
 **Подключение в Claude (телефон или веб):** Настройки → Коннекторы → «Добавить пользовательский коннектор»
 (Settings → Connectors → Add custom connector) → вставить скопированный URL → **No sign-in** → Add → в чате
-«+» → Connectors → включить SceneForge. В Claude URL коннектора нельзя редактировать: после перезапуска туннеля
+«+» → Connectors → включить Kubriva. В Claude URL коннектора нельзя редактировать: после перезапуска туннеля
 или программы токен/адрес меняются — коннектор нужно создать заново.
 
 Безопасность: 128-битный случайный токен (`BCryptGenRandom`, 32 hex-символа) — часть пути; сравнение токена без
@@ -673,18 +673,18 @@ load_work/view_work/delete_work`) работают в этом же процес
 | `GET /healthz` | `200 ok\n` (используется для проверки туннеля). |
 | прочее | `404` JSON; неверный токен — `404` (существование путей не раскрывается). |
 
-Remote-режим рендера (включается в `sceneforge-connect.exe` автоматически; локальные `sceneforge.exe`/
-`sceneforge-mcp.exe` не затронуты): у `sceneforge_render`/`sceneforge_render_frames` максимальная сторона
+Remote-режим рендера (включается в `kubriva-connect.exe` автоматически; локальные `kubriva.exe`/
+`kubriva-mcp.exe` не затронуты): у `kubriva_render`/`kubriva_render_frames` максимальная сторона
 картинки — **480 px**, не более **172 800 пикселей** на вызов (для `render_frames` бюджет делится на число
 кадров), `ssaa` по умолчанию `1`; если ответ всё ещё длиннее ~140 000 символов, размер уменьшается повторно
 (до 4 попыток). В тексте ответа появляется строка `Remote mode: image adapted to WxH, ssaa=N ...` /
 `Remote mode: frames adapted to ...`. Это нужно, потому что Claude ограничивает результат одного инструмента
-примерно 150 000 символов (base64 PNG). Полноразмерный рендер — локально через `sceneforge.exe render`.
+примерно 150 000 символов (base64 PNG). Полноразмерный рендер — локально через `kubriva.exe render`.
 В `tools/list` у всех 13 общих инструментов есть `annotations` (`readOnlyHint`, `destructiveHint`, `openWorldHint:false`).
-Работы ИИ (`sceneforge_save_work/list_works/load_work/view_work/delete_work` и ресурсы `sceneforge://works*`) доступны и
-через remote-коннектор — он берёт папку работ из env `SCENEFORGE_WORKS`, `--works`/`--settings` или настроек GUI.
+Работы ИИ (`kubriva_save_work/list_works/load_work/view_work/delete_work` и ресурсы `kubriva://works*`) доступны и
+через remote-коннектор — он берёт папку работ из env `KUBRIVA_WORKS`, `--works`/`--settings` или настроек GUI.
 
-Опции `sceneforge-connect.exe`:
+Опции `kubriva-connect.exe`:
 
 | Опция | Значение |
 |---|---|
@@ -694,8 +694,8 @@ Remote-режим рендера (включается в `sceneforge-connect.ex
 | `--port <N>` | Начальный локальный порт (по умолчанию 0 — эфемерный); если порт занят, берётся следующий свободный. |
 | `--token <str>` | Свой токен: 8..64 символа `[A-Za-z0-9_-]` (по умолчанию — 32 hex-символа). |
 | `--root <dir>` | Рабочая папка для относительных путей инструментов (по умолчанию — папка проекта). |
-| `--works <dir>`, `-w <dir>` | Папка работ ИИ для `sceneforge_save_work/list/load/delete_work` (по умолчанию: env `SCENEFORGE_WORKS`, затем настройки GUI). |
-| `--settings <file>` | Файл настроек с `"worksDir"` (по умолчанию `sceneforge-gui.settings.json` рядом с exe). |
+| `--works <dir>`, `-w <dir>` | Папка работ ИИ для `kubriva_save_work/list/load/delete_work` (по умолчанию: env `KUBRIVA_WORKS`, затем настройки GUI). |
+| `--settings <file>` | Файл настроек с `"worksDir"` (по умолчанию `kubriva-gui.settings.json` рядом с exe). |
 | `--qr <text>` | Напечатать ASCII QR-код (до 213 байт, версия 10-M) и выйти. |
 | `--version`, `--help`/`-h` | Версия / справка. |
 
@@ -709,21 +709,21 @@ Remote-режим рендера (включается в `sceneforge-connect.ex
 
 ## Универсальный MCP-клиент (`mcp-client.exe`)
 
-Отдельная программа, не привязанная к SceneForge: подключается к **любому** MCP-серверу по JSON-конфигу в
+Отдельная программа, не привязанная к Kubriva: подключается к **любому** MCP-серверу по JSON-конфигу в
 формате Claude Desktop / Cursor (`mcpServers`) или OpenCode (`mcp`). По умолчанию читает `.\mcp_servers.json`,
-иначе `<корень проекта>\mcp_servers.json` (в корне лежит готовый пример с локальным `sceneforge-mcp.exe`).
+иначе `<корень проекта>\mcp_servers.json` (в корне лежит готовый пример с локальным `kubriva-mcp.exe`).
 
 ### Конфиг
 
 ```json
 {
   "mcpServers": {
-    "sceneforge": { "url": "https://<туннель>.app.lhr.life/<токен>/mcp", "timeout": 120 },
-    "sceneforge-local": {
-      "command": "D:\\AI\\projects\\sceneforge\\build\\sceneforge-mcp.exe",
-      "args": ["--root", "D:\\AI\\projects\\sceneforge"],
-      "cwd": "D:\\AI\\projects\\sceneforge",
-      "env": { "SCENEFORGE_ROOT": "D:\\AI\\projects\\sceneforge" },
+    "kubriva": { "url": "https://<туннель>.app.lhr.life/<токен>/mcp", "timeout": 120 },
+    "kubriva-local": {
+      "command": "D:\\AI\\projects\\kubriva\\build\\kubriva-mcp.exe",
+      "args": ["--root", "D:\\AI\\projects\\kubriva"],
+      "cwd": "D:\\AI\\projects\\kubriva",
+      "env": { "KUBRIVA_ROOT": "D:\\AI\\projects\\kubriva" },
       "timeout": 120
     }
   }
@@ -807,51 +807,51 @@ UTF-8 BOM. Ошибки конфига печатаются с точным пу
 ```powershell
 D:\AI\tools\node\node.exe tests\run_tests.mjs
 # + живая проверка SSH-туннеля (нужна сеть):
-$env:SCENEFORGE_TEST_TUNNEL = "1"; D:\AI\tools\node\node.exe tests\run_tests.mjs
+$env:KUBRIVA_TEST_TUNNEL = "1"; D:\AI\tools\node\node.exe tests\run_tests.mjs
 ```
 
-517 проверок (527 с `SCENEFORGE_TEST_TUNNEL=1`): CLI (`help/version/validate/info/new`), валидация и подсказки «did you mean», предупреждения,
+517 проверок (527 с `KUBRIVA_TEST_TUNNEL=1`): CLI (`help/version/validate/info/new`), валидация и подсказки «did you mean», предупреждения,
 новые меши (`extrude` с отверстиями/bevel, `lathe`, `sweep`, `helix` — валидация, негативные кейсы, рендер,
 GLB-экспорт), `visible` (наследование + трек, побайтовое совпадение со статикой), `environment`/`envIntensity`,
 **spot-свет и тени** (валидация `angle`/`penumbra`/`range`/`direction`, пиксельные проверки конуса и penumbra,
 поворот spot вместе с узлом, тени point/spot/directional и несколько теневых источников в кадре, экспорт spot
 в GLB `KHR_lights_punctual` с углами конуса и ориентацией, spot в GL-превью GUI),
 рендер (размеры PNG, детерминизм, контактный лист, переопределения камеры, `--clip`, `pistol`), экспорт GLB (структура,
-аксессоры, `KHR_lights_punctual`, анимации) и импорт GLB (round-trip), MCP через legacy `sceneforge mcp`,
-**headless `sceneforge-mcp.exe`** (опции, отсутствие импортов OpenGL/User32/GDI32, initialize/tools/list/
-validate/describe/render/docs/resources/ошибки/EOF), **GUI `sceneforge-gui.exe`** (`--version/--help`, `--shot` →
+аксессоры, `KHR_lights_punctual`, анимации) и импорт GLB (round-trip), MCP через legacy `kubriva mcp`,
+**headless `kubriva-mcp.exe`** (опции, отсутствие импортов OpenGL/User32/GDI32, initialize/tools/list/
+validate/describe/render/docs/resources/ошибки/EOF), **GUI `kubriva-gui.exe`** (`--version/--help`, `--shot` →
 PNG, разные клипы дают разные кадры, ошибки, живой `--mcp`: 19 инструментов, open/control/state/screenshot/render,
 камера, клипы, step/restart/timeline, скриншот 640×420 из GL, софтверный рендер, общие инструменты, EOF → exit 0),
-**работы ИИ** (формат `<id>.sfwork.json` с `format: "sceneforge.work"`, сцена + base64-превью, перезапись с
+**работы ИИ** (формат `<id>.sfwork.json` с `format: "kubriva.work"`, сцена + base64-превью, перезапись с
 сохранением `created`, фильтрация чужих/битых файлов; CLI `work save/list/show/delete --json`, создание папки,
-`--settings`, без папки → exit 1; MCP `save/list/load/view_work/delete_work` и ресурсы `sceneforge://works*`, ошибки
+`--settings`, без папки → exit 1; MCP `save/list/load/view_work/delete_work` и ресурсы `kubriva://works*`, ошибки
 валидации без записи файла; GUI `--shot-window` с вкладками/превью/подсветкой/«×», `--shot` ровно `width×height`,
 `--settings`/`--works`/`--open-work`/`--no-works`, недоступная папка → режим просмотра без диалогов; живой GUI
-`sceneforge_gui_works` list/open/delete/save, `source: "gui"`, автообновление вкладок после MCP/CLI и `reload`;
-**универсальный MCP-конфиг** `sceneforge-mcp.json` с блоками `mcpServers`+`mcp` и `--root/--works`: создаётся при
+`kubriva_gui_works` list/open/delete/save, `source: "gui"`, автообновление вкладок после MCP/CLI и `reload`;
+**универсальный MCP-конфиг** `kubriva-mcp.json` с блоками `mcpServers`+`mcp` и `--root/--works`: создаётся при
 `work save`/`work mcp`/старте GUI, читается `mcp-client --list/--check/--tools`, чужой файл не перезаписывается
-(берётся `sceneforge-mcp-1.json`), кнопка «Сбросить» на панели работ (пиксельная проверка) и MCP `reset` очищают
+(берётся `kubriva-mcp-1.json`), кнопка «Сбросить» на панели работ (пиксельная проверка) и MCP `reset` очищают
 настройку и конфиг, не трогая работы; повторное сохранение/`--works` пересоздаёт конфиг),
-**установщик `sceneforge-setup.exe`** (`--version/--help/--silent без --dir`, манифест, встроенные 5 программ
-извлекаются с точными размерами, примеры/схема/документация — байт-в-байт, `sceneforge-gui.settings.json`,
-универсальный `sceneforge-mcp.json` в папке работ и в папке установки, `mcp_servers.json` и `opencode.json`;
+**установщик `kubriva-setup.exe`** (`--version/--help/--silent без --dir`, манифест, встроенные 5 программ
+извлекаются с точными размерами, примеры/схема/документация — байт-в-байт, `kubriva-gui.settings.json`,
+универсальный `kubriva-mcp.json` в папке работ и в папке установки, `mcp_servers.json` и `opencode.json`;
 установленные `mcp-client.exe`, CLI и GUI работают без файлов проекта: `--check/--tools` = 13 инструментов,
-`--call sceneforge_validate/list_works`, `work save`, `--shot-window` со вкладками; повторная установка
+`--call kubriva_validate/list_works`, `work save`, `--shot-window` со вкладками; повторная установка
 восстанавливает недостающие программы, сохраняет папку работ, работы и чужие файлы; без `--works` папка работ —
-`<dir>\works`; чужие `mcp_servers.json`/`opencode.json`/`sceneforge-mcp.json` не перезаписываются (универсальный —
-`sceneforge-mcp-1.json`); ошибка «папка установки — файл» → exit 1 и `ok:false`; **режим «движок уже есть»** `--existing`: без файлов SceneForge → exit 1 и ничего не записано, с движком — восстанавливает недостающие программы, сохраняет работы/настройки/чужие файлы и копирует `sceneforge-setup.exe` в папку; **обновления** `--check-update`/`--update` против локального HTTP-сервера релизов: версия/ассет/размер/digest, «обновлений нет», 404, редирект ассета, релиз без ассета, несовпадение SHA-256, установка нового сетапа в папку и замена собственного exe (переименование `.old` + очистка при следующем запуске); `sceneforge_view_work` и превью в ответах `save_work`/`load_work`),
-**remote-коннектор `sceneforge-connect.exe`** (`--version/--help`, ошибки флагов, `--qr` до 213 байт, манифест в exe,
+`<dir>\works`; чужие `mcp_servers.json`/`opencode.json`/`kubriva-mcp.json` не перезаписываются (универсальный —
+`kubriva-mcp-1.json`); ошибка «папка установки — файл» → exit 1 и `ok:false`; **режим «движок уже есть»** `--existing`: без файлов Kubriva → exit 1 и ничего не записано, с движком — восстанавливает недостающие программы, сохраняет работы/настройки/чужие файлы и копирует `kubriva-setup.exe` в папку; **обновления** `--check-update`/`--update` против локального HTTP-сервера релизов: версия/ассет/размер/digest, «обновлений нет», 404, редирект ассета, релиз без ассета, несовпадение SHA-256, установка нового сетапа в папку и замена собственного exe (переименование `.old` + очистка при следующем запуске); `kubriva_view_work` и превью в ответах `save_work`/`load_work`),
+**remote-коннектор `kubriva-connect.exe`** (`--version/--help`, ошибки флагов, `--qr` до 213 байт, манифест в exe,
 `--console --no-tunnel` + EOF → exit 0, занятый порт → следующий, свой `--token`, `/healthz`, `/` без токена, helper
 с CSP/no-referrer и кириллицей, неверный токен → 404, initialize/notification → 202/tools/list с annotations/SSE/405/204,
 chunked-тело, validate/render, remote-лимиты 480×360, `render_frames`, 5 параллельных вызовов, остановка сервера
 после EOF; live SSH-туннель — опционально), **универсальный MCP-клиент `mcp-client.exe`** (CLI-база и коды
 возврата 0/1/2, манифест, `--check`/`--list` для `mcpServers` и OpenCode `mcp`, BOM, отключение серверов, 26 ошибок
 конфига с путём, PNG-декодер против независимой JS-реализации: color type 0/2/3+tRNS/4/6, фильтры 0..4,
-stored/fixed/dynamic deflate, 11 отказов; локальный stdio `sceneforge-mcp.exe`: `--info/--tools/--ping/--call/
+stored/fixed/dynamic deflate, 11 отказов; локальный stdio `kubriva-mcp.exe`: `--info/--tools/--ping/--call/
 --resources/--read/--prompts`, кириллица, `isError`, `--args-file`, рендер → `image_1.png` с проверкой пикселей,
 `render_frames` → 2 файла, `--json --out`; таймаут/код выхода/нет команды/stderr/stdout-шум; фейковый stdio-сервер:
 пагинация, уведомления, встречный запрос → `-32601`, echo с картинкой, resource blob, resource_link/audio, промпты;
-локальный HTTP `sceneforge-connect.exe --no-tunnel`: все команды, рендер/кадры/ресурсы, неверный токен → 404,
+локальный HTTP `kubriva-connect.exe --no-tunnel`: все команды, рендер/кадры/ресурсы, неверный токен → 404,
 закрытый порт; Node-mock Streamable HTTP: `Accept`, Bearer-токен, пользовательские заголовки, `Mcp-Session-Id`
 только после initialize, `MCP-Protocol-Version: 2025-06-18`, SSE с уведомлениями и многострочным `data:`, HTTP
 403/500, JSON-RPC `-32602`/`-32601`; GUI `--shot`: пустое окно, битый конфиг, неизвестный сервер, `--connect * --run`
@@ -861,7 +861,7 @@ stored/fixed/dynamic deflate, 11 отказов; локальный stdio `scene
 ## Структура проекта
 
 ```
-D:\AI\projects\sceneforge\
+D:\AI\projects\kubriva\
 ├─ src\
 │  ├─ math.hpp          Vec2/3/4, Quat, Mat4 (column-major), sRGB↔linear, clamp/lerp/slerp
 │  ├─ json.hpp/.cpp     JSON DOM (с сохранением порядка ключей), парсер, dump, Левенштейн
@@ -873,8 +873,8 @@ D:\AI\projects\sceneforge\
 │  ├─ png.cpp           PNG-энкодер (stored deflate, zlib+CRC32+Adler32), base64, файловый I/O
 │  ├─ gltf.cpp          экспорт GLB (KHR_lights_punctual, запекание анимаций) и импорт GLB
 │  ├─ works.hpp/.cpp    работы ИИ: папка/настройки, <id>.sfwork.json (сцена + превью), список/чтение/запись/удаление, миниатюры
-│  ├─ mcp_config.hpp/.cpp  универсальный MCP-конфиг sceneforge-mcp.json: JSON (mcpServers + mcp), запись/поиск/удаление (общие для works.cpp и установщика)
-│  ├─ mcp.hpp/.cpp      MCP-ядро (stdio JSON-RPC, 13 инструментов, 2 ресурса + sceneforge://works*, хост-хуки для GUI)
+│  ├─ mcp_config.hpp/.cpp  универсальный MCP-конфиг kubriva-mcp.json: JSON (mcpServers + mcp), запись/поиск/удаление (общие для works.cpp и установщика)
+│  ├─ mcp.hpp/.cpp      MCP-ядро (stdio JSON-RPC, 13 инструментов, 2 ресурса + kubriva://works*, хост-хуки для GUI)
 │  ├─ mcp_image.cpp     общий PNG-декодер для превью (mcp-client, миниатюры работ в GUI)
 │  ├─ viewer.hpp/.cpp   GUI: Win32-окно, OpenGL 3.3 превью, меню/статус, панель работ-вкладок, рендер PNG/GLB, 6 GUI MCP-инструментов
 │  ├─ qrcode.hpp/.cpp   QR-энкодер (байтовый режим, версии 1..10, ECC M, маски)
@@ -882,7 +882,7 @@ D:\AI\projects\sceneforge\
 │  ├─ tunnel.hpp/.cpp   менеджер туннелей (ssh localhost.run, cloudflared, auto, Job Object, статусы)
 │  ├─ connect.hpp       общие опции/константы коннектора
 │  ├─ connect_console.cpp  режим --console (KEY=VALUE, READY, ожидание EOF)
-│  ├─ connect_gui.cpp   окно sceneforge-connect.exe (Win32 GDI, ownerdraw-кнопки, QR, фоновый Verifier)
+│  ├─ connect_gui.cpp   окно kubriva-connect.exe (Win32 GDI, ownerdraw-кнопки, QR, фоновый Verifier)
 │  ├─ connect.rc/.manifest  ресурсы: Common Controls v6, DPI awareness, asInvoker
 │  ├─ mcp_client.hpp/.cpp   универсальный MCP-клиент: конфиг mcpServers/mcp, шаблон аргументов из inputSchema, McpClient, извлечение контента
 │  ├─ mcp_transport.cpp  транспорты клиента: Streamable HTTP (WinHTTP, SSE, сессии, заголовки) и stdio (пайпы, Job Object, таймаут)
@@ -890,19 +890,19 @@ D:\AI\projects\sceneforge\
 │  ├─ mcp_client_cli.cpp CLI mcp-client.exe (--list/--info/--tools/--call/--read/--prompts/--prompt/--ping/--check/--png-info)
 │  ├─ mcp_client_gui.cpp окно mcp-client.exe (Win32, 3 колонки, превью PNG, --shot/--connect/--run)
 │  ├─ mcp_client.rc/.manifest  манифест клиента (Common Controls v6, DPI awareness)
-│  ├─ main.cpp          CLI sceneforge.exe (validate/info/render/export/new/view/work/mcp)
-│  ├─ main_mcp.cpp      headless sceneforge-mcp.exe
-│  ├─ main_gui.cpp      GUI sceneforge-gui.exe (разбор флагов, stdio для --mcp/--help/--version)
-│  ├─ main_connect.cpp  точка входа sceneforge-connect.exe (флаги, токен, --qr)
+│  ├─ main.cpp          CLI kubriva.exe (validate/info/render/export/new/view/work/mcp)
+│  ├─ main_mcp.cpp      headless kubriva-mcp.exe
+│  ├─ main_gui.cpp      GUI kubriva-gui.exe (разбор флагов, stdio для --mcp/--help/--version)
+│  ├─ main_connect.cpp  точка входа kubriva-connect.exe (флаги, токен, --qr)
 │  ├─ main_mcp_client.cpp  точка входа mcp-client.exe (флаги, справка, конфиг по умолчанию)
-│  ├─ version.hpp       единая версия SF_VERSION («1.1.0») и репозиторий обновлений SF_UPDATE_REPO
-│  ├─ installer.cpp     установщик/обновлятор sceneforge-setup.exe: встроенные ресурсы, режим «движок уже есть», запись программ/документации/настроек/MCP-конфигов, проверка и установка обновлений с GitHub (WinHTTP, SHA-256), окно + CLI
+│  ├─ version.hpp       единая версия SF_VERSION («1.2.0») и репозиторий обновлений SF_UPDATE_REPO
+│  ├─ installer.cpp     установщик/обновлятор kubriva-setup.exe: встроенные ресурсы, режим «движок уже есть», запись программ/документации/настроек/MCP-конфигов, проверка и установка обновлений с GitHub (WinHTTP, SHA-256), окно + CLI
 │  └─ setup.manifest    манифест установщика (Common Controls v6, DPI awareness, asInvoker)
 ├─ schema\scene.schema.json   JSON Schema (draft 2020-12)
 ├─ examples\            basic, product, animation, showcase, robot, pistol; mcp_servers.json (пример конфига MCP-клиента)
-├─ mcp_servers.json     рабочий конфиг MCP-клиента по умолчанию (локальный sceneforge-mcp.exe)
+├─ mcp_servers.json     рабочий конфиг MCP-клиента по умолчанию (локальный kubriva-mcp.exe)
 ├─ tools\gen_pistol.mjs генератор examples/pistol.json (Node.js, без зависимостей)
-├─ tools\publish-release.mjs  публикация релиза на GitHub (REST API): исходники в репозиторий, release с тегом и ассетом sceneforge-setup.exe
+├─ tools\publish-release.mjs  публикация релиза на GitHub (REST API): исходники в репозиторий, release с тегом и ассетом kubriva-setup.exe
 ├─ tests\run_tests.mjs  автотесты (Node.js, без зависимостей)
 ├─ build.ps1 / build.bat  сборка шести exe (w64devkit g++, статическая линковка, windres для манифестов и встроенных файлов установщика)
 ├─ AGENTS.md            руководство для ИИ-агентов
@@ -918,16 +918,16 @@ D:\AI\projects\sceneforge\
 - Тени — до 4 источников с `"shadow": true` (directional, spot, point); в GL-превью — только от первого
   directional/spot. До 16 источников света в кадре.
 - Экспорт GLB: `intensity` пишется в `KHR_lights_punctual` как есть (1:1, без пересчёта в люксы/канделы).
-- Импорт glTF: только `.glb`, без анимаций, текстур, скинов и света (свет добавляется в сцене SceneForge).
+- Импорт glTF: только `.glb`, без анимаций, текстур, скинов и света (свет добавляется в сцене Kubriva).
 - Экспорт анимаций в glTF: запекаются `translation`, `rotation`, `scale`; цвет/эмиссия/прозрачность/яркость/
-  `visible` остаются особенностью SceneForge.
+  `visible` остаются особенностью Kubriva.
 - PNG-энкодер без сжатия (stored deflate): файлы больше, чем у zlib, но кодирование мгновенное и без зависимостей.
 - Работы ИИ: файл `<id>.sfwork.json` содержит полную сцену и base64-превью PNG ~160×107 (~12 КБ PNG / ~16 КБ
   base64), поэтому работа пистолета занимает ~130 КБ. Сцены с `"gltf": "<path>"` ссылаются на внешний `.glb`
   (он в файл работы не копируется).
 - Встроенный PNG-декодер `mcp-client.exe` (для превью и `--png-info`) читает 8-битные неинтерлейсные PNG
   (color type 0/2/3/4/6, tRNS для палитры; stored/fixed/dynamic deflate); 16-битные, интерлейсные и прочие
-  варианты отклоняются с понятной ошибкой (картинки SceneForge и большинства MCP-серверов — 8-битные RGB/RGBA).
+  варианты отклоняются с понятной ошибкой (картинки Kubriva и большинства MCP-серверов — 8-битные RGB/RGBA).
 - `mcp-client.exe` — только Windows (Win32 + WinHTTP/Schannel), как и остальные GUI-программы.
-- GUI (`sceneforge-gui.exe`) и `view` — только Windows (Win32/WGL, OpenGL 3.3); headless `sceneforge-mcp.exe`,
+- GUI (`kubriva-gui.exe`) и `view` — только Windows (Win32/WGL, OpenGL 3.3); headless `kubriva-mcp.exe`,
   софтверный рендер и CLI — без GUI-зависимостей.

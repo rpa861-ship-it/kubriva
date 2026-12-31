@@ -1,4 +1,4 @@
-// SceneForge Connect — console mode (--console): prints URLs and waits for stdin EOF.
+// Kubriva Connect — console mode (--console): prints URLs and waits for stdin EOF.
 #include "connect.hpp"
 #include "http_mcp.hpp"
 #include "mcp.hpp"
@@ -29,11 +29,11 @@ int runConnectConsole(const ConnectOptions& o) {
     HttpMcpServer server;
     std::string err;
     if (!server.start(hc, err)) {
-        std::fprintf(stderr, "sceneforge-connect: cannot start HTTP server: %s\n", err.c_str());
+        std::fprintf(stderr, "kubriva-connect: cannot start HTTP server: %s\n", err.c_str());
         return 1;
     }
 
-    std::printf("SceneForge Connect " SF_VERSION "\n");
+    std::printf("Kubriva Connect " SF_VERSION "\n");
     std::printf("PORT=%d\n", server.port());
     std::printf("LOCAL_MCP_URL=%s\n", server.localMcpUrl().c_str());
     std::printf("LOCAL_HELPER_URL=%s\n", server.localHelperUrl().c_str());

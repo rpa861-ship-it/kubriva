@@ -1,4 +1,4 @@
-// SceneForge — local HTTP server exposing the MCP core over Streamable HTTP (stateless).
+// Kubriva — local HTTP server exposing the MCP core over Streamable HTTP (stateless).
 #include "http_mcp.hpp"
 #include "mcp.hpp"
 #include "json.hpp"
@@ -281,7 +281,7 @@ void sendResponse(SOCKET s, const Response& r) {
 std::string landingHtml() {
     return R"HTML(<!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="referrer" content="no-referrer"><title>SceneForge MCP</title>
+<meta name="referrer" content="no-referrer"><title>Kubriva MCP</title>
 <style>
 :root{color-scheme:light}
 *{box-sizing:border-box}
@@ -293,11 +293,11 @@ h1{font-size:22px;margin:10px 0 8px}
 p{margin:8px 0;color:#334155}
 .small{font-size:13px;color:#64748b}
 </style></head><body><main class="card">
-<div><span class="dot"></span><b>SceneForge remote MCP is running</b></div>
+<div><span class="dot"></span><b>Kubriva remote MCP is running</b></div>
 <h1>Точка входа приватного коннектора</h1>
 <p>Этот адрес работает, но для подключения нужна приватная ссылка с токеном.</p>
-<p>Откройте приватную ссылку или отсканируйте QR-код в окне <b>SceneForge Connect</b> &mdash; на открывшейся странице будет большая кнопка «Скопировать URL» для Claude.</p>
-<p class="small" lang="en">Public entry point of a private MCP connector. Open the private token link (or scan the QR code shown in the SceneForge Connect window) to get the connector URL for Claude.</p>
+<p>Откройте приватную ссылку или отсканируйте QR-код в окне <b>Kubriva Connect</b> &mdash; на открывшейся странице будет большая кнопка «Скопировать URL» для Claude.</p>
+<p class="small" lang="en">Public entry point of a private MCP connector. Open the private token link (or scan the QR code shown in the Kubriva Connect window) to get the connector URL for Claude.</p>
 </main></body></html>
 )HTML";
 }
@@ -308,7 +308,7 @@ std::string helperHtml(const std::string& mcpUrl, const McpStats& st, int port) 
     html.reserve(9000);
     html += R"HTML(<!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="referrer" content="no-referrer"><title>SceneForge — подключение к Claude</title>
+<meta name="referrer" content="no-referrer"><title>Kubriva — подключение к Claude</title>
 <style>
 :root{color-scheme:light}
 *{box-sizing:border-box}
@@ -340,7 +340,7 @@ ol.steps li{margin:0 0 10px}
 .note{font-size:14px;color:#475569}
 footer{font-size:12.5px;color:#64748b;text-align:center;margin-top:18px}
 </style></head><body><main>
-<span class="badge">&#9679; SceneForge MCP работает</span>
+<span class="badge">&#9679; Kubriva MCP работает</span>
 <h1>Подключение к Claude</h1>
 <p class="sub">Скопируйте ссылку и добавьте её в Claude как пользовательский коннектор.</p>
 
@@ -361,13 +361,13 @@ footer{font-size:12.5px;color:#64748b;text-align:center;margin-top:18px}
     <li>Откройте <b>Настройки &rarr; Коннекторы &rarr; Добавить пользовательский коннектор</b>.<br><span class="en">Settings &rarr; Connectors &rarr; Add custom connector</span></li>
     <li>Вставьте скопированную ссылку в поле <b>URL</b>.</li>
     <li>Оставьте <b>No sign-in</b> (без входа) и нажмите <b>Добавить</b> / <b>Add</b>.</li>
-    <li>В чате нажмите <b>+ &rarr; Коннекторы</b> (Connectors) и включите <b>SceneForge</b>.</li>
-    <li>Напишите в чате: «Вызови sceneforge_docs, создай сцену с кубом, отрендери и покажи картинку».</li>
+    <li>В чате нажмите <b>+ &rarr; Коннекторы</b> (Connectors) и включите <b>Kubriva</b>.</li>
+    <li>Напишите в чате: «Вызови kubriva_docs, создай сцену с кубом, отрендери и покажи картинку».</li>
   </ol>
 </div>
 
 <div class="card warn">
-  <b>Ссылка секретная.</b> Не пересылайте её другим: любой, у кого она есть, может управлять SceneForge на этом компьютере.
+  <b>Ссылка секретная.</b> Не пересылайте её другим: любой, у кого она есть, может управлять Kubriva на этом компьютере.
   Ссылка меняется при каждом запуске программы. Если программа была перезапущена, удалите старый коннектор в Claude
   (Настройки &rarr; Коннекторы) и добавьте новый с новой ссылкой: URL уже созданного коннектора изменить нельзя.
 </div>
@@ -375,7 +375,7 @@ footer{font-size:12.5px;color:#64748b;text-align:center;margin-top:18px}
 <div class="card note">
   В Claude размер результата одного инструмента ограничен ~150&nbsp;000 символов, поэтому в remote-режиме картинки
   автоматически уменьшаются (до 480&nbsp;px, ssaa&nbsp;=&nbsp;1). Для полноразмерного рендера запустите
-  <code>sceneforge.exe render</code> локально; параметр <code>out</code> сохраняет на компьютере уже уменьшенную картинку.
+  <code>kubriva.exe render</code> локально; параметр <code>out</code> сохраняет на компьютере уже уменьшенную картинку.
 </div>
 
 <footer>Запросов к MCP: )HTML";

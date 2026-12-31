@@ -1,4 +1,4 @@
-﻿// SceneForge — MCP server (JSON-RPC 2.0 over stdio, newline-delimited messages)
+﻿// Kubriva — MCP server (JSON-RPC 2.0 over stdio, newline-delimited messages)
 // Gives AI agents stateless, safe tools: validate / describe / render / export / templates / docs.
 #include "mcp.hpp"
 #include "scene.hpp"
@@ -24,30 +24,30 @@
 
 namespace sf {
 
-static const char* kGuide = R"GUIDE(# SceneForge — декларативный 3D-движок для ИИ
+static const char* kGuide = R"GUIDE(# Kubriva — декларативный 3D-движок для ИИ
 
-Ты НЕ пишешь код движка. Ты пишешь только JSON-описание сцены (`scene`), а движок SceneForge
+Ты НЕ пишешь код движка. Ты пишешь только JSON-описание сцены (`scene`), а движок Kubriva
 валидирует его (ошибки с точным путём и подсказкой "did you mean"), рендерит PNG и экспортирует .glb.
 
 ## Рабочий цикл
-1. `sceneforge_new_scene` (basic|product|animation|empty) — получить стартовую сцену.
+1. `kubriva_new_scene` (basic|product|animation|empty) — получить стартовую сцену.
 2. Меняй JSON: узлы, материалы, свет, камеру, анимации.
-3. `sceneforge_validate` {scene} — исправь ВСЕ ошибки (WARN можно игнорировать).
-4. `sceneforge_render` {scene, time} — посмотри PNG (вернётся картинкой) и проверь композицию/свет.
-5. `sceneforge_render_frames` {scene, times:[...]} — проверь анимацию в нескольких моментах.
-6. `sceneforge_save_work` {scene, title} — сохранить готовую работу (сцену/анимацию) в папку работ ИИ:
+3. `kubriva_validate` {scene} — исправь ВСЕ ошибки (WARN можно игнорировать).
+4. `kubriva_render` {scene, time} — посмотри PNG (вернётся картинкой) и проверь композицию/свет.
+5. `kubriva_render_frames` {scene, times:[...]} — проверь анимацию в нескольких моментах.
+6. `kubriva_save_work` {scene, title} — сохранить готовую работу (сцену/анимацию) в папку работ ИИ:
    один самодостаточный файл `<id>.sfwork.json` (сцена + встроенное превью). В GUI-окне работа появится
-   вкладкой с миниатюрой (открыть/удалить). Возвращает id, путь к файлу, ссылку `sceneforge://works/<id>`
+   вкладкой с миниатюрой (открыть/удалить). Возвращает id, путь к файлу, ссылку `kubriva://works/<id>`
    и картинку-превью (чтобы ты сразу видел, что сохранил).
-7. `sceneforge_list_works` / `sceneforge_load_work` {work} / `sceneforge_view_work` {work, time?, clip?, times?} /
-   `sceneforge_delete_work` {work} — список, загрузка (JSON + картинка-превью), просмотр работы картинкой
+7. `kubriva_list_works` / `kubriva_load_work` {work} / `kubriva_view_work` {work, time?, clip?, times?} /
+   `kubriva_delete_work` {work} — список, загрузка (JSON + картинка-превью), просмотр работы картинкой
    (один момент времени или до 12 кадров, можно указать клип) и удаление работ (удаление = удаление файла работы).
-   `sceneforge_view_work` показывает ЛЮБУЮ сохранённую работу — так ты видишь, что у тебя получилось, и можешь
-   проверить/улучшить результат. Ресурсы MCP: `sceneforge://works` (список) и `sceneforge://works/<id>` (файл
-   работы целиком). В папке работ лежит универсальный MCP-конфиг `sceneforge-mcp.json` (блоки `mcpServers` и `mcp`,
+   `kubriva_view_work` показывает ЛЮБУЮ сохранённую работу — так ты видишь, что у тебя получилось, и можешь
+   проверить/улучшить результат. Ресурсы MCP: `kubriva://works` (список) и `kubriva://works/<id>` (файл
+   работы целиком). В папке работ лежит универсальный MCP-конфиг `kubriva-mcp.json` (блоки `mcpServers` и `mcp`,
    `--root <проект> --works <папка работ>`): его понимают mcp-client.exe, OpenCode и Claude/Cursor; в GUI он
    пересоздаётся кнопкой «Сбросить»/меню «Работы».
-8. `sceneforge_export_glb` {scene, out:"model.glb"} — экспорт для Blender/Three.js.
+8. `kubriva_export_glb` {scene, out:"model.glb"} — экспорт для Blender/Three.js.
 
 Все инструменты принимают `scene` как JSON-объект ИЛИ как строку с JSON. Пути `gltf.src` и `out`
 относительны рабочей папке сервера.
@@ -181,28 +181,28 @@ easeInOutExpo, easeInBack, easeOutBack, easeInOutBack, easeOutBounce, easeOutEla
 - Для паузы/смены клипа используй "timeline", а не несколько autoplay.
 
 ## Программы
-- sceneforge-mcp.exe — полностью headless MCP-сервер (без окна и OpenGL): те же 8 инструментов, что и здесь.
-- sceneforge-gui.exe — графическое окно (OpenGL): человек открывает сцену и крутит её мышью, а ИИ при запуске
-  с флагом --mcp управляет этим же живым окном: sceneforge_gui_open (открыть сцену в окне),
-  sceneforge_gui_control (play/pause, time, clip, camera {yaw,pitch,dist,target,position,fov,fit}, reload),
-  sceneforge_gui_state (что сейчас в окне), sceneforge_gui_screenshot (снимок живого окна PNG),
-  sceneforge_gui_render (софтверный рендер текущей сцены/камеры/момента времени). Сцена передаётся как объект,
-  JSON-строка или путь к файлу; после открытия проверяй результат через sceneforge_gui_screenshot.
-- sceneforge-connect.exe — публичный MCP-коннектор для Claude с телефона/веба и других remote-MCP клиентов:
+- kubriva-mcp.exe — полностью headless MCP-сервер (без окна и OpenGL): те же 8 инструментов, что и здесь.
+- kubriva-gui.exe — графическое окно (OpenGL): человек открывает сцену и крутит её мышью, а ИИ при запуске
+  с флагом --mcp управляет этим же живым окном: kubriva_gui_open (открыть сцену в окне),
+  kubriva_gui_control (play/pause, time, clip, camera {yaw,pitch,dist,target,position,fov,fit}, reload),
+  kubriva_gui_state (что сейчас в окне), kubriva_gui_screenshot (снимок живого окна PNG),
+  kubriva_gui_render (софтверный рендер текущей сцены/камеры/момента времени). Сцена передаётся как объект,
+  JSON-строка или путь к файлу; после открытия проверяй результат через kubriva_gui_screenshot.
+- kubriva-connect.exe — публичный MCP-коннектор для Claude с телефона/веба и других remote-MCP клиентов:
   окно с публичным HTTPS URL, QR-кодом, кнопкой копирования и статистикой; локальный сервер Streamable HTTP
   (POST /<token>/mcp) + туннель (localhost.run через OpenSSH или cloudflared quick tunnel).
-- sceneforge.exe — CLI: validate / info / render / export / new / view / mcp.
+- kubriva.exe — CLI: validate / info / render / export / new / view / mcp.
 
 ## Remote-режим (Claude с телефона или веба)
-- Если ты работаешь через sceneforge-connect.exe, включён remote-режим: размер картинки автоматически
+- Если ты работаешь через kubriva-connect.exe, включён remote-режим: размер картинки автоматически
   ограничивается (максимальная сторона 480 px, не более 172800 пикселей на вызов, ssaa по умолчанию 1,
-  суммарный результат — не больше ~140 000 символов). В ответе sceneforge_render появляется строка
+  суммарный результат — не больше ~140 000 символов). В ответе kubriva_render появляется строка
   "Remote mode: image adapted to WxH, ssaa=N ...". Это нормально: не проси большие width/height — их всё равно
   уменьшат; для проверки композиции достаточно 480x360.
-- Для sceneforge_render_frames бюджет пикселей делится на число кадров, поэтому 2-4 кадра в remote-режиме
+- Для kubriva_render_frames бюджет пикселей делится на число кадров, поэтому 2-4 кадра в remote-режиме
   получаются меньше; для детальной проверки анимации делай несколько вызовов с 1-2 кадрами.
 - Параметр out сохраняет на компьютере уже уменьшенную (адаптированную) картинку. Полноразмерный рендер
-  возможен только локально: sceneforge.exe render <scene.json> --width ... --height ... --out big.png.
+  возможен только локально: kubriva.exe render <scene.json> --width ... --height ... --out big.png.
 )GUIDE";
 
 // ------------------------------------------------------------------
@@ -696,15 +696,15 @@ Json prependTextResult(Json res, const std::string& prefix) {
 }
 
 // Renders a saved work (by id, title or file name) into PNG image(s) + text, so the AI can look at what it made.
-// Supports 'time' (timeline seconds), 'times' (up to 12 moments, like sceneforge_render_frames), 'clip' (clip-local time),
-// 'width'/'height'/'ssaa'/'out'/'outDir'/'prefix'/'camera' — the same render options as sceneforge_render[_frames].
+// Supports 'time' (timeline seconds), 'times' (up to 12 moments, like kubriva_render_frames), 'clip' (clip-local time),
+// 'width'/'height'/'ssaa'/'out'/'outDir'/'prefix'/'camera' — the same render options as kubriva_render[_frames].
 Json toolViewWork(const Json& args) {
     std::string ref;
     if (const Json* w = args.get("work")) if (w->isString()) ref = w->str;
     if (ref.empty()) if (const Json* w = args.get("id")) if (w->isString()) ref = w->str;
     if (ref.empty()) return textResult("missing required argument 'work' (work id, title, or file name)", true);
     std::string dir = worksDir();
-    if (dir.empty()) return textResult("works folder is not selected: choose it on first launch of sceneforge-gui.exe, pass --works <dir>, or set SCENEFORGE_WORKS", true);
+    if (dir.empty()) return textResult("works folder is not selected: choose it on first launch of kubriva-gui.exe, pass --works <dir>, or set KUBRIVA_WORKS", true);
     WorkInfo wi;
     std::string err;
     if (!worksFindByRef(dir, ref, wi, err)) return textResult(err, true);
@@ -851,7 +851,7 @@ Json toolSchema(const Json&) {
         std::vector<uint8_t> bytes;
         if (readFileBytes(c, bytes) && !bytes.empty()) return textResult(std::string((const char*)bytes.data(), bytes.size()));
     }
-    return textResult("schema file not found; use sceneforge_docs for the format reference", true);
+    return textResult("schema file not found; use kubriva_docs for the format reference", true);
 }
 
 // -------- AI works library (one .sfwork.json file per work) --------
@@ -897,7 +897,7 @@ Json toolSaveWork(const Json& args) {
     LoadResult lr = loadSceneFromJson(sceneJson, baseDir);
     if (!lr.ok) return textResult("scene validation failed (" + std::to_string(lr.errorCount) + " error(s)):\n" + diagsText(lr), true);
     std::string dir = worksDir();
-    if (dir.empty()) return textResult("works folder is not selected: choose it on first launch of sceneforge-gui.exe, pass --works <dir>, or set SCENEFORGE_WORKS", true);
+    if (dir.empty()) return textResult("works folder is not selected: choose it on first launch of kubriva-gui.exe, pass --works <dir>, or set KUBRIVA_WORKS", true);
     WorkSaveOptions opt;
     opt.source = "mcp";
     if (const Json* t = args.get("title")) if (t->isString()) opt.title = t->str;
@@ -916,12 +916,12 @@ Json toolSaveWork(const Json& args) {
     out += buf;
     out += "file: " + info.file + "\n";
     out += "uri: " + worksUri(info.id) + "\n";
-    out += "The work is now a tab in the SceneForge GUI and is available as the MCP resource " + worksUri(info.id) + ".\n";
+    out += "The work is now a tab in the Kubriva GUI and is available as the MCP resource " + worksUri(info.id) + ".\n";
     if (!info.previewB64.empty()) {
         out += "Preview image attached (" + std::to_string(info.nodes) + " nodes) — this is what the saved work looks like.\n";
-        out += "For a larger image or any animation moment call sceneforge_view_work {work: \"" + info.id + "\", time: ...} (add clip: \"<name>\" or times: [...]).\n";
+        out += "For a larger image or any animation moment call kubriva_view_work {work: \"" + info.id + "\", time: ...} (add clip: \"<name>\" or times: [...]).\n";
     } else {
-        out += "No preview was embedded (preview=false); call sceneforge_view_work {work: \"" + info.id + "\"} to see the work.\n";
+        out += "No preview was embedded (preview=false); call kubriva_view_work {work: \"" + info.id + "\"} to see the work.\n";
     }
     if (lr.warningCount > 0) out += "WARNINGS:\n" + diagsText(lr);
     if (!info.previewB64.empty()) {
@@ -944,7 +944,7 @@ Json toolSaveWork(const Json& args) {
 
 Json toolListWorks(const Json&) {
     std::string dir = worksDir();
-    if (dir.empty()) return textResult("works folder is not selected: choose it on first launch of sceneforge-gui.exe, pass --works <dir>, or set SCENEFORGE_WORKS", true);
+    if (dir.empty()) return textResult("works folder is not selected: choose it on first launch of kubriva-gui.exe, pass --works <dir>, or set KUBRIVA_WORKS", true);
     std::vector<WorkInfo> list;
     std::string err;
     if (!worksList(dir, list, &err)) return textResult(err, true);
@@ -966,7 +966,7 @@ Json toolLoadWork(const Json& args) {
     if (ref.empty()) if (const Json* w = args.get("id")) if (w->isString()) ref = w->str;
     if (ref.empty()) return textResult("missing required argument 'work' (work id, title, or file name)", true);
     std::string dir = worksDir();
-    if (dir.empty()) return textResult("works folder is not selected: choose it on first launch of sceneforge-gui.exe, pass --works <dir>, or set SCENEFORGE_WORKS", true);
+    if (dir.empty()) return textResult("works folder is not selected: choose it on first launch of kubriva-gui.exe, pass --works <dir>, or set KUBRIVA_WORKS", true);
     WorkInfo wi;
     std::string err;
     if (!worksFindByRef(dir, ref, wi, err)) return textResult(err, true);
@@ -995,7 +995,7 @@ Json toolDeleteWork(const Json& args) {
     if (ref.empty()) if (const Json* w = args.get("id")) if (w->isString()) ref = w->str;
     if (ref.empty()) return textResult("missing required argument 'work' (work id, title, or file name)", true);
     std::string dir = worksDir();
-    if (dir.empty()) return textResult("works folder is not selected: choose it on first launch of sceneforge-gui.exe, pass --works <dir>, or set SCENEFORGE_WORKS", true);
+    if (dir.empty()) return textResult("works folder is not selected: choose it on first launch of kubriva-gui.exe, pass --works <dir>, or set KUBRIVA_WORKS", true);
     WorkInfo wi;
     std::string err;
     if (!worksFindByRef(dir, ref, wi, err)) return textResult(err, true);
@@ -1022,43 +1022,43 @@ Json toolList() {
         t.set("annotations", ann);
         tools.push(t);
     };
-    add("sceneforge_validate",
-        "Validate a declarative SceneForge scene (JSON). Returns OK or a list of errors with exact field paths and 'did you mean' suggestions. Always call this after editing the scene.",
+    add("kubriva_validate",
+        "Validate a declarative Kubriva scene (JSON). Returns OK or a list of errors with exact field paths and 'did you mean' suggestions. Always call this after editing the scene.",
         R"JSON({"type":"object","properties":{"scene":{"description":"Scene JSON object, or a JSON string of the scene"}},"required":["scene"]})JSON", true, false);
-    add("sceneforge_describe",
+    add("kubriva_describe",
         "Summarize a scene: settings, nodes (meshes/materials/lights), animations, timeline and world positions at a given time.",
         R"JSON({"type":"object","properties":{"scene":{"description":"Scene JSON object or JSON string"},"time":{"type":"number","description":"Time in seconds for world positions (default 0)"}},"required":["scene"]})JSON", true, false);
-    add("sceneforge_render",
+    add("kubriva_render",
         "Render one frame of the scene to a PNG image and return it as MCP image content (so you can visually inspect it). Optionally saves the PNG via 'out' (path relative to the server root).",
         R"JSON({"type":"object","properties":{"scene":{"description":"Scene JSON object or JSON string"},"time":{"type":"number","description":"Animation time in seconds (default 0)"},"width":{"type":"integer","description":"Width in pixels (64..1600); default = scene size scaled to max 768 (remote/Claude mode: adapted to 480px / result size limit)"},"height":{"type":"integer","description":"Height in pixels (64..1600)"},"ssaa":{"type":"integer","description":"Supersampling 1..4 (default = scene setting; remote mode default 1)"},"out":{"type":"string","description":"Optional output PNG path (relative to server root)"},"camera":{"type":"object","description":"Override camera: position [x,y,z], target [x,y,z], fov","properties":{"position":{"type":"array","items":{"type":"number"}},"target":{"type":"array","items":{"type":"number"}},"fov":{"type":"number"}}}},"required":["scene"]})JSON", false, false);
-    add("sceneforge_render_frames",
+    add("kubriva_render_frames",
         "Render several animation moments (up to 12) and return all frames as images. Use to verify animation motion, timing and crossfades. Optionally save frames to 'outDir'.",
         R"JSON({"type":"object","properties":{"scene":{"description":"Scene JSON object or JSON string"},"times":{"type":"array","items":{"type":"number"},"description":"Times in seconds, e.g. [0, 0.5, 1.0]"},"width":{"type":"integer"},"height":{"type":"integer"},"ssaa":{"type":"integer"},"outDir":{"type":"string","description":"Optional directory to save PNG frames"},"prefix":{"type":"string","description":"Filename prefix for saved frames (default 'frame')"},"camera":{"type":"object","properties":{"position":{"type":"array","items":{"type":"number"}},"target":{"type":"array","items":{"type":"number"}},"fov":{"type":"number"}}}},"required":["scene","times"]})JSON", false, false);
-    add("sceneforge_export_glb",
+    add("kubriva_export_glb",
         "Export the scene to a binary glTF 2.0 file (.glb) for Blender/Three.js/Unity. Animations are baked at fps. 'out' is relative to the server root.",
         R"JSON({"type":"object","properties":{"scene":{"description":"Scene JSON object or JSON string"},"out":{"type":"string","description":"Output .glb path relative to server root"},"fps":{"type":"number","description":"Animation baking fps (default 30)"}},"required":["scene","out"]})JSON", false, false);
-    add("sceneforge_new_scene",
+    add("kubriva_new_scene",
         "Return a starter scene JSON document. Templates: basic, product, animation, empty.",
         R"JSON({"type":"object","properties":{"template":{"type":"string","enum":["basic","product","animation","empty"],"description":"Template name (default basic)"}}})JSON", true, false);
-    add("sceneforge_docs",
-        "Return the SceneForge scene format reference (all fields, mesh types, properties, easings, tips). Read this before authoring a scene.",
+    add("kubriva_docs",
+        "Return the Kubriva scene format reference (all fields, mesh types, properties, easings, tips). Read this before authoring a scene.",
         R"JSON({"type":"object","properties":{}})JSON", true, false);
-    add("sceneforge_schema",
+    add("kubriva_schema",
         "Return the JSON Schema (draft 2020-12) for the scene format.",
         R"JSON({"type":"object","properties":{}})JSON", true, false);
-    add("sceneforge_save_work",
-        "Save a finished scene or animation as an AI work in the selected works folder (one self-contained '<id>.sfwork.json' file with the scene and an embedded preview). The work appears as a tab in the SceneForge GUI (open/delete) and as the MCP resource sceneforge://works/<id>. Returns id, file path, uri AND the preview PNG image, so you can see what you saved. Overwrites the same id/title by default (keeps 'created').",
+    add("kubriva_save_work",
+        "Save a finished scene or animation as an AI work in the selected works folder (one self-contained '<id>.sfwork.json' file with the scene and an embedded preview). The work appears as a tab in the Kubriva GUI (open/delete) and as the MCP resource kubriva://works/<id>. Returns id, file path, uri AND the preview PNG image, so you can see what you saved. Overwrites the same id/title by default (keeps 'created').",
         R"JSON({"type":"object","properties":{"scene":{"description":"Scene JSON object, JSON string, or path to a .json file (relative to the server root)"},"title":{"type":"string","description":"Display name of the work (default: scene.name)"},"id":{"type":"string","description":"Explicit work id (file name '<id>.sfwork.json'; default: slug of title)"},"kind":{"type":"string","enum":["scene","animation","auto"],"description":"Work kind (default auto: animation if the scene has clips/timeline)"},"overwrite":{"type":"boolean","description":"Update an existing work with the same id (default true)"},"preview":{"type":"boolean","description":"Render and embed a PNG preview thumbnail (default true)"},"time":{"type":"number","description":"Animation time (seconds) for the preview render (default 0.35)"}},"required":["scene"]})JSON", false, false);
-    add("sceneforge_list_works",
-        "List saved AI works in the selected works folder as JSON: worksDir, mcpConfig (path of the universal MCP config sceneforge-mcp.json in the works folder), count, works[] (id, title, kind, source, file, uri sceneforge://works/<id>, nodes, clips, duration, updated).",
+    add("kubriva_list_works",
+        "List saved AI works in the selected works folder as JSON: worksDir, mcpConfig (path of the universal MCP config kubriva-mcp.json in the works folder), count, works[] (id, title, kind, source, file, uri kubriva://works/<id>, nodes, clips, duration, updated).",
         R"JSON({"type":"object","properties":{}})JSON", true, false);
-    add("sceneforge_load_work",
+    add("kubriva_load_work",
         "Load a saved AI work by id, title or file name: returns its full work JSON (format, metadata, preview, and the 'scene' object) and, if present, the embedded preview PNG image so you can see the saved work.",
         R"JSON({"type":"object","properties":{"work":{"type":"string","description":"Work id (e.g. 'my-pistol'), title, or file name '<id>.sfwork.json'"}},"required":["work"]})JSON", true, false);
-    add("sceneforge_view_work",
+    add("kubriva_view_work",
         "View (render) a saved AI work by id, title or file name and return PNG image content — look at what you made. Works for any work in the works folder (scene or animation). Use 'time' for one moment of the timeline, 'times' for up to 12 frames (animation check), or 'clip' to play only that clip (then time/times are clip-local). Optional: width/height/ssaa (remote/Claude mode adapts images to result limits), out (PNG path relative to server root) for a single frame, outDir+prefix for frames, camera override.",
-        R"JSON({"type":"object","properties":{"work":{"type":"string","description":"Work id (e.g. 'my-pistol'), title, or file name '<id>.sfwork.json'"},"time":{"type":"number","description":"Moment in seconds (timeline time, or clip-local time when 'clip' is set; default 0)"},"times":{"type":"array","items":{"type":"number"},"description":"Render up to 12 moments (like sceneforge_render_frames)"},"clip":{"type":"string","description":"Play only this clip from t=0 (clip-local time)"},"width":{"type":"integer","description":"Width in pixels (64..1600); default = the work's scene size scaled to max 768 (remote mode: 480px)"},"height":{"type":"integer","description":"Height in pixels (64..1600)"},"ssaa":{"type":"integer","description":"Supersampling 1..4 (default = scene setting; remote mode default 1)"},"out":{"type":"string","description":"Optional output PNG path for a single frame (relative to server root)"},"outDir":{"type":"string","description":"Optional directory to save frames (with 'times')"},"prefix":{"type":"string","description":"Filename prefix for saved frames (default 'frame')"},"camera":{"type":"object","properties":{"position":{"type":"array","items":{"type":"number"}},"target":{"type":"array","items":{"type":"number"}},"fov":{"type":"number"}}}},"required":["work"]})JSON", true, false);
-    add("sceneforge_delete_work",
+        R"JSON({"type":"object","properties":{"work":{"type":"string","description":"Work id (e.g. 'my-pistol'), title, or file name '<id>.sfwork.json'"},"time":{"type":"number","description":"Moment in seconds (timeline time, or clip-local time when 'clip' is set; default 0)"},"times":{"type":"array","items":{"type":"number"},"description":"Render up to 12 moments (like kubriva_render_frames)"},"clip":{"type":"string","description":"Play only this clip from t=0 (clip-local time)"},"width":{"type":"integer","description":"Width in pixels (64..1600); default = the work's scene size scaled to max 768 (remote mode: 480px)"},"height":{"type":"integer","description":"Height in pixels (64..1600)"},"ssaa":{"type":"integer","description":"Supersampling 1..4 (default = scene setting; remote mode default 1)"},"out":{"type":"string","description":"Optional output PNG path for a single frame (relative to server root)"},"outDir":{"type":"string","description":"Optional directory to save frames (with 'times')"},"prefix":{"type":"string","description":"Filename prefix for saved frames (default 'frame')"},"camera":{"type":"object","properties":{"position":{"type":"array","items":{"type":"number"}},"target":{"type":"array","items":{"type":"number"}},"fov":{"type":"number"}}}},"required":["work"]})JSON", true, false);
+    add("kubriva_delete_work",
         "Delete a saved AI work by id, title or file name: removes its '<id>.sfwork.json' file from the works folder (and its GUI tab).",
         R"JSON({"type":"object","properties":{"work":{"type":"string","description":"Work id, title, or file name '<id>.sfwork.json'"}},"required":["work"]})JSON", false, true);
     if (g_host && g_host->listTools) {
@@ -1101,12 +1101,12 @@ Json buildInitializeResult(const std::string& pvIn, McpHost* host) {
     caps.set("resources", resources);
     result.set("capabilities", caps);
     Json info = Json::object();
-    info.set("name", (host && !host->serverName.empty()) ? host->serverName : std::string("sceneforge"));
+    info.set("name", (host && !host->serverName.empty()) ? host->serverName : std::string("kubriva"));
     info.set("version", (host && !host->serverVersion.empty()) ? host->serverVersion : std::string(SF_VERSION));
     result.set("serverInfo", info);
     std::string instr = (host && !host->instructions.empty())
         ? host->instructions
-        : std::string("SceneForge: declarative 3D engine. Author scenes as JSON (call sceneforge_docs first), validate with sceneforge_validate, inspect visually with sceneforge_render / sceneforge_render_frames, save finished scenes/animations as works with sceneforge_save_work (they appear as tabs in the SceneForge GUI and as sceneforge://works/<id>; the saved preview image is returned to you), look at any saved work with sceneforge_view_work (single moment, up to 12 frames, or a specific clip), and export with sceneforge_export_glb.");
+        : std::string("Kubriva: declarative 3D engine. Author scenes as JSON (call kubriva_docs first), validate with kubriva_validate, inspect visually with kubriva_render / kubriva_render_frames, save finished scenes/animations as works with kubriva_save_work (they appear as tabs in the Kubriva GUI and as kubriva://works/<id>; the saved preview image is returned to you), look at any saved work with kubriva_view_work (single moment, up to 12 frames, or a specific clip), and export with kubriva_export_glb.");
     result.set("instructions", instr);
     return result;
 }
@@ -1144,19 +1144,19 @@ std::string dispatchRequest(const Json& req) {
         const std::string& name = nameJ->str;
         Json result;
         bool known = true;
-        if (name == "sceneforge_validate") result = toolValidate(args);
-        else if (name == "sceneforge_describe") result = toolDescribe(args);
-        else if (name == "sceneforge_render") result = toolRender(args);
-        else if (name == "sceneforge_render_frames") result = toolRenderFrames(args);
-        else if (name == "sceneforge_export_glb") result = toolExportGlb(args);
-        else if (name == "sceneforge_new_scene") result = toolNewScene(args);
-        else if (name == "sceneforge_docs") result = toolDocs(args);
-        else if (name == "sceneforge_schema") result = toolSchema(args);
-        else if (name == "sceneforge_save_work") result = toolSaveWork(args);
-        else if (name == "sceneforge_list_works") result = toolListWorks(args);
-        else if (name == "sceneforge_load_work") result = toolLoadWork(args);
-        else if (name == "sceneforge_view_work") result = toolViewWork(args);
-        else if (name == "sceneforge_delete_work") result = toolDeleteWork(args);
+        if (name == "kubriva_validate") result = toolValidate(args);
+        else if (name == "kubriva_describe") result = toolDescribe(args);
+        else if (name == "kubriva_render") result = toolRender(args);
+        else if (name == "kubriva_render_frames") result = toolRenderFrames(args);
+        else if (name == "kubriva_export_glb") result = toolExportGlb(args);
+        else if (name == "kubriva_new_scene") result = toolNewScene(args);
+        else if (name == "kubriva_docs") result = toolDocs(args);
+        else if (name == "kubriva_schema") result = toolSchema(args);
+        else if (name == "kubriva_save_work") result = toolSaveWork(args);
+        else if (name == "kubriva_list_works") result = toolListWorks(args);
+        else if (name == "kubriva_load_work") result = toolLoadWork(args);
+        else if (name == "kubriva_view_work") result = toolViewWork(args);
+        else if (name == "kubriva_delete_work") result = toolDeleteWork(args);
         else known = false;
         if (!known) {
             bool handled = false;
@@ -1168,16 +1168,16 @@ std::string dispatchRequest(const Json& req) {
     if (method == "resources/list") {
         Json result = Json::object();
         Json arr = Json::array();
-        Json r1 = Json::object(); r1.set("uri", "sceneforge://guide"); r1.set("name", "SceneForge format guide"); r1.set("description", "Full declarative scene format reference"); r1.set("mimeType", "text/markdown");
+        Json r1 = Json::object(); r1.set("uri", "kubriva://guide"); r1.set("name", "Kubriva format guide"); r1.set("description", "Full declarative scene format reference"); r1.set("mimeType", "text/markdown");
         arr.push(r1);
-        Json r2 = Json::object(); r2.set("uri", "sceneforge://schema"); r2.set("name", "Scene JSON Schema"); r2.set("description", "JSON Schema (draft 2020-12) for scene files"); r2.set("mimeType", "application/schema+json");
+        Json r2 = Json::object(); r2.set("uri", "kubriva://schema"); r2.set("name", "Scene JSON Schema"); r2.set("description", "JSON Schema (draft 2020-12) for scene files"); r2.set("mimeType", "application/schema+json");
         arr.push(r2);
         // AI works: list resource + one resource per saved work (only when a works folder is configured/usable).
         std::string wdir = worksDir();
         std::vector<WorkInfo> wlist;
         if (!wdir.empty() && worksList(wdir, wlist, nullptr)) {
             Json rw = Json::object();
-            rw.set("uri", "sceneforge://works");
+            rw.set("uri", "kubriva://works");
             rw.set("name", "AI works library");
             rw.set("description", "Saved AI works in the works folder (JSON: worksDir, count, works[]); one .sfwork.json file per work");
             rw.set("mimeType", "application/json");
@@ -1198,15 +1198,15 @@ std::string dispatchRequest(const Json& req) {
         const Json* uriJ = params.get("uri");
         std::string uri = uriJ && uriJ->isString() ? uriJ->str : "";
         std::string text, mime;
-        if (uri == "sceneforge://guide") { text = kGuide; mime = "text/markdown"; }
-        else if (uri == "sceneforge://schema") {
+        if (uri == "kubriva://guide") { text = kGuide; mime = "text/markdown"; }
+        else if (uri == "kubriva://schema") {
             Json r = toolSchema(Json::object());
             const Json* rc = r.get("content");
             if (rc && rc->isArray() && !rc->arr.empty() && rc->arr[0].get("text")) text = rc->arr[0].get("text")->str;
             mime = "application/schema+json";
-        } else if (uri == "sceneforge://works") {
+        } else if (uri == "kubriva://works") {
             std::string dir = worksDir();
-            if (dir.empty()) return errorResponse(id, -32602, "no works folder is selected (choose it on first launch of sceneforge-gui.exe or pass --works <dir>)").dump(-1);
+            if (dir.empty()) return errorResponse(id, -32602, "no works folder is selected (choose it on first launch of kubriva-gui.exe or pass --works <dir>)").dump(-1);
             std::vector<WorkInfo> list;
             std::string err;
             if (!worksList(dir, list, &err)) return errorResponse(id, -32602, err).dump(-1);
@@ -1221,10 +1221,10 @@ std::string dispatchRequest(const Json& req) {
             out.set("works", arr);
             text = out.dump(2);
             mime = "application/json";
-        } else if (uri.compare(0, 19, "sceneforge://works/") == 0 && uri.size() > 19) {
-            std::string ref = uri.substr(19);
+        } else if (uri.compare(0, 16, "kubriva://works/") == 0 && uri.size() > 16) {
+            std::string ref = uri.substr(16);
             std::string dir = worksDir();
-            if (dir.empty()) return errorResponse(id, -32602, "no works folder is selected (choose it on first launch of sceneforge-gui.exe or pass --works <dir>)").dump(-1);
+            if (dir.empty()) return errorResponse(id, -32602, "no works folder is selected (choose it on first launch of kubriva-gui.exe or pass --works <dir>)").dump(-1);
             WorkInfo wi;
             std::string err;
             if (!worksFindByRef(dir, ref, wi, err)) return errorResponse(id, -32602, err).dump(-1);

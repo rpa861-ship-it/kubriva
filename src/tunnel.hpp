@@ -1,4 +1,4 @@
-// SceneForge — public tunnel manager for sceneforge-connect.exe.
+// Kubriva — public tunnel manager for kubriva-connect.exe.
 // Providers: Cloudflare quick tunnel (cloudflared) and localhost.run (OpenSSH reverse tunnel).
 // Both are child processes with pipes; no console windows; killed cleanly on stop.
 #pragma once

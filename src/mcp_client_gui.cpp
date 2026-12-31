@@ -105,7 +105,7 @@ std::string oneLine(std::string s) {
 const char* kSampleConfig =
     "{\n"
     "  \"mcpServers\": {\n"
-    "    \"sceneforge\": {\n"
+    "    \"kubriva\": {\n"
     "      \"url\": \"https://<туннель>.app.lhr.life/<токен>/mcp\"\n"
     "    }\n"
     "  }\n"

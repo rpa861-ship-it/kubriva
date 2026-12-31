@@ -1,4 +1,4 @@
-// SceneForge — animation sampling & evaluation
+// Kubriva — animation sampling & evaluation
 #pragma once
 #include "scene.hpp"
 

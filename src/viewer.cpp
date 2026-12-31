@@ -1,4 +1,4 @@
-// SceneForge — GUI application (Win32 + WGL, OpenGL 3.3 core, no external dependencies)
+// Kubriva — GUI application (Win32 + WGL, OpenGL 3.3 core, no external dependencies)
 // Window: menu bar (File / View / Animation / Help), OpenGL orbit viewport (GGX + analytic studio
 // environment + shadow map), status bar, animation clips + timeline, software PNG render, GLB export,
 // drag & drop, and live MCP control (--mcp) so an AI agent can drive the same window a human sees.
@@ -1259,12 +1259,12 @@ static void updateTitle() {
     if (!g.hwnd) return;
     std::string t;
     if (!g.v.loaded) {
-        t = "SceneForge";
+        t = "Kubriva";
     } else {
         std::string modeName = "timeline";
         int ci = currentClipIndex();
         if (ci >= 0) modeName = "clip: " + g.v.scene.anim.clips[ci].name;
-        t = "SceneForge \xE2\x80\x94 " + g.v.label + " \xE2\x80\x94 " + modeName + (g.v.playing ? "" : " (paused)");
+        t = "Kubriva \xE2\x80\x94 " + g.v.label + " \xE2\x80\x94 " + modeName + (g.v.playing ? "" : " (paused)");
     }
     if (t != g.title) {
         g.title = t;
@@ -1316,7 +1316,7 @@ static const int kWorksArrowW = 22;
 static const int kWorksResetW = 84;      // right strip of the works bar reserved for the "Сбросить" button
 static const int kWorksResetBtnW = 72;
 static const int kWorksResetBtnH = 24;
-static const wchar_t* kWorksBarClass = L"SceneForgeGuiWorks";
+static const wchar_t* kWorksBarClass = L"KubrivaGuiWorks";
 
 static void layoutChildren();
 
@@ -1529,7 +1529,7 @@ static void chooseWorksFolder() {
     std::wstring initial = toWide(!g.worksDir.empty() ? g.worksDir : worksDefaultDirCandidate());
     std::wstring picked;
     while (true) {
-        if (!pickFolderDialog(L"SceneForge — выберите папку для работ ИИ (сцены и анимации)", initial, picked)) return;
+        if (!pickFolderDialog(L"Kubriva — выберите папку для работ ИИ (сцены и анимации)", initial, picked)) return;
         std::string dir = fromWide(picked.c_str());
         std::string err;
         if (!worksEnsureDir(dir, err)) { showMsg("Папка работ", err, true); initial = picked; continue; }
@@ -1587,9 +1587,9 @@ static void resetWorksFolder(bool confirm) {
     if (confirm && !g.noDialogs && g.hwnd) {
         std::string msg = "Сбросить выбор папки работ и удалить сгенерированный MCP-конфиг?\n\n";
         if (!g.worksDir.empty()) msg += "Папка работ: " + g.worksDir + "\n";
-        msg += "Настройка папки будет очищена, файл sceneforge-mcp.json (созданный SceneForge) будет удалён.\n"
+        msg += "Настройка папки будет очищена, файл kubriva-mcp.json (созданный Kubriva) будет удалён.\n"
                "Сами работы (.sfwork.json) не удаляются.\n\nПродолжить?";
-        if (MessageBoxW(g.hwnd, toWide(msg).c_str(), L"SceneForge — сброс папки работ", MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) != IDYES) return;
+        if (MessageBoxW(g.hwnd, toWide(msg).c_str(), L"Kubriva — сброс папки работ", MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) != IDYES) return;
     }
     std::vector<std::string> removed;
     std::string err;
@@ -1615,7 +1615,7 @@ static void initWorksAtStartup(const GuiOptions& opts) {
         if (dir.empty()) {
             // first launch: choose the works folder and remember it (cancel = view-only mode)
             std::wstring picked, initial = toWide(worksDefaultDirCandidate());
-            if (pickFolderDialog(L"SceneForge — выберите папку для работ ИИ (сцены и анимации)", initial, picked)) {
+            if (pickFolderDialog(L"Kubriva — выберите папку для работ ИИ (сцены и анимации)", initial, picked)) {
                 std::string d = fromWide(picked.c_str());
                 std::string err;
                 if (worksEnsureDir(d, err)) {
@@ -1628,9 +1628,9 @@ static void initWorksAtStartup(const GuiOptions& opts) {
             }
         } else if (!usable) {
             std::string msg = "Папка работ недоступна:\n" + dir + "\n\nВыбрать другую папку?\n\n«Да» — выбрать папку заново.\n«Нет» — работать в режиме просмотра (без вкладок работ).";
-            if (MessageBoxW(g.hwnd, toWide(msg).c_str(), L"SceneForge — папка работ", MB_YESNO | MB_ICONQUESTION) == IDYES) {
+            if (MessageBoxW(g.hwnd, toWide(msg).c_str(), L"Kubriva — папка работ", MB_YESNO | MB_ICONQUESTION) == IDYES) {
                 std::wstring picked, initial = toWide(worksDefaultDirCandidate());
-                if (pickFolderDialog(L"SceneForge — выберите папку для работ ИИ (сцены и анимации)", initial, picked)) {
+                if (pickFolderDialog(L"Kubriva — выберите папку для работ ИИ (сцены и анимации)", initial, picked)) {
                     std::string d = fromWide(picked.c_str());
                     std::string err;
                     if (worksEnsureDir(d, err)) {
@@ -1707,7 +1707,7 @@ static void deleteWorkIndex(int idx) {
     std::string title = g.works[idx].title, id = g.works[idx].id, file = g.works[idx].file;
     if (!g.noDialogs && g.hwnd) {
         std::string msg = "Удалить работу «" + title + "»?\n\nФайл будет удалён с диска:\n" + file;
-        if (MessageBoxW(g.hwnd, toWide(msg).c_str(), L"SceneForge — удалить работу", MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) != IDYES) return;
+        if (MessageBoxW(g.hwnd, toWide(msg).c_str(), L"Kubriva — удалить работу", MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) != IDYES) return;
     }
     std::string err;
     if (!worksDelete(file, err)) { showMsg("Удалить работу", err, true); return; }
@@ -1803,7 +1803,7 @@ static void worksPaintTo(HDC dc, int W, int H) {
     int n = (int)g.works.size();
     if (n == 0) {
         RECT tr{14, 0, std::max(14, worksContentW(W) - 10), H};
-        worksDrawText(dc, g.worksFont, L"Пока нет работ ИИ. ИИ сохраняет их через MCP (sceneforge_save_work) или меню «Работы» → «Сохранить сцену как работу».", tr, RGB(170, 180, 200), DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS);
+        worksDrawText(dc, g.worksFont, L"Пока нет работ ИИ. ИИ сохраняет их через MCP (kubriva_save_work) или меню «Работы» → «Сохранить сцену как работу».", tr, RGB(170, 180, 200), DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS);
         worksPaintResetBtn(dc, W, H);
         return;
     }
@@ -2143,7 +2143,7 @@ static bool openFileDialog() {
     OPENFILENAMEW ofn{};
     ofn.lStructSize = sizeof(ofn);
     ofn.hwndOwner = g.hwnd;
-    ofn.lpstrFilter = L"SceneForge scenes (*.json)\0*.json\0All files (*.*)\0*.*\0";
+    ofn.lpstrFilter = L"Kubriva scenes (*.json)\0*.json\0All files (*.*)\0*.*\0";
     ofn.lpstrFile = buf;
     ofn.nMaxFile = (DWORD)(sizeof(buf) / sizeof(buf[0]));
     ofn.lpstrTitle = L"Open scene";
@@ -2208,7 +2208,7 @@ static void exportGlbInteractive() {
 }
 
 static void showControls() {
-    showMsg("SceneForge \xE2\x80\x94 Controls",
+    showMsg("Kubriva \xE2\x80\x94 Controls",
         "Mouse: LMB drag = orbit, RMB drag (or Shift+LMB) = pan, wheel = zoom, double-click = reset view\n"
         "Space = play / pause, R = restart, 0 = timeline / autoplay, 1..9 = play clip by index\n"
         "Home = reset camera, F = fit scene, F5 = reload file, Ctrl+O = open, Ctrl+S = render PNG (software),\n"
@@ -2219,8 +2219,8 @@ static void showControls() {
 }
 
 static void showAbout() {
-    showMsg("About SceneForge",
-        "SceneForge GUI " SF_VERSION "\n"
+    showMsg("About Kubriva",
+        "Kubriva GUI " SF_VERSION "\n"
         "Own C++17 engine, zero external dependencies.\n"
         "OpenGL 3.3 preview: GGX Cook-Torrance PBR, analytic studio environment (IBL-lite), shadow map with PCF,\n"
         "ACES tone mapping. Software renderer (File > Render PNG) produces the identical look as the CLI/MCP render.",
@@ -2308,8 +2308,8 @@ static void handleCommand(int id) {
             if (!worksWriteMcpConfig(g.worksDir, cfgPath, cfgErr)) { showMsg("MCP-конфиг", cfgErr, true); break; }
             showMsg("MCP-конфиг [OK]", "Универсальный MCP-конфиг записан:\n" + cfgPath +
                 "\n\nОдин файл для всех клиентов: блок \"mcpServers\" — mcp-client.exe, Claude Desktop, Cursor;\n"
-                "блок \"mcp\" — OpenCode. Сервер: sceneforge-mcp.exe --root <проект> --works <папка работ>.\n\n"
-                "Проверка: mcp-client --config \"" + cfgPath + "\" --tools sceneforge", false);
+                "блок \"mcp\" — OpenCode. Сервер: kubriva-mcp.exe --root <проект> --works <папка работ>.\n\n"
+                "Проверка: mcp-client --config \"" + cfgPath + "\" --tools kubriva", false);
             break;
         }
         case ID_WORKS_RESET: resetWorksFolder(true); break;
@@ -2617,7 +2617,7 @@ static Json guiToolOpen(const Json& args) {
 }
 
 static Json guiToolControl(const Json& args) {
-    if (!g.v.loaded) return guiText("no scene is open in the GUI window (use sceneforge_gui_open first)", true);
+    if (!g.v.loaded) return guiText("no scene is open in the GUI window (use kubriva_gui_open first)", true);
     ViewScene& vs = g.v;
     std::string warn;
     if (const Json* rj = args.get("reload")) {
@@ -2880,35 +2880,35 @@ static Json guiListTools(void*) {
         else t.set("inputSchema", Json::object());
         arr.push(t);
     };
-    add("sceneforge_gui_open",
-        "Open a scene in the live SceneForge GUI window (the human sees it immediately). 'scene' may be a JSON object, a JSON string, or a path to a .json file (relative to the MCP root). Optional: clip (name to play), time (seconds), playing (bool). Returns the window state JSON.",
+    add("kubriva_gui_open",
+        "Open a scene in the live Kubriva GUI window (the human sees it immediately). 'scene' may be a JSON object, a JSON string, or a path to a .json file (relative to the MCP root). Optional: clip (name to play), time (seconds), playing (bool). Returns the window state JSON.",
         R"JSON({"type":"object","required":["scene"],"properties":{"scene":{"description":"Scene as a JSON object, JSON string, or path to a .json file (relative to the MCP root)"},"clip":{"type":"string","description":"Clip name to play immediately (default: timeline / autoplay)"},"time":{"type":"number","description":"Start time in seconds"},"playing":{"type":"boolean","description":"Start playing (default true)"}}})JSON");
-    add("sceneforge_gui_control",
+    add("kubriva_gui_control",
         "Control the live GUI window: play/pause/toggle/restart/step/timeline, set time, switch clip, playback speed, orbit camera (yaw/pitch in degrees, dist, target, position, fov, fit), toggle shadows/environment, reload from disk. Returns the window state JSON.",
         R"JSON({"type":"object","properties":{"action":{"type":"string","enum":["play","pause","toggle","restart","step","timeline"],"description":"Playback action"},"step":{"type":"number","description":"Seconds to advance for action=step (default 0.0333)"},"time":{"type":"number","description":"Set current animation time in seconds (timeline time, or clip-local time in clip mode). Applied AFTER clip/action, so {action:'timeline', time:2} sets timeline time"},"playing":{"type":"boolean","description":"Explicit play/pause state"},"clip":{"description":"Switch clip: clip name, 0-based index, or \"timeline\"/\"auto\" for timeline mode"},"speed":{"type":"number","description":"Playback speed multiplier (1 = normal, 0.05..16)"},"shadows":{"type":"boolean","description":"Enable/disable shadows"},"environment":{"type":"boolean","description":"Enable/disable studio environment reflections"},"camera":{"type":"object","description":"Orbit camera: yaw/pitch in DEGREES, dist, target [x,y,z], position [x,y,z] (eye; keeps target), fov, or fit:true to reframe the scene","properties":{"yaw":{"type":"number"},"pitch":{"type":"number"},"dist":{"type":"number"},"target":{"type":"array","items":{"type":"number"},"minItems":3,"maxItems":3},"position":{"type":"array","items":{"type":"number"},"minItems":3,"maxItems":3},"fov":{"type":"number"},"fit":{"type":"boolean"}}},"reload":{"type":"boolean","description":"Reload the scene from its file"}}})JSON");
-    add("sceneforge_gui_state",
+    add("kubriva_gui_state",
         "Return the current live GUI window state as JSON: open scene, clips, mode (timeline/clip), time, duration, playing, speed, camera (yaw/pitch degrees, dist, target, position, fov), shadows/environment toggles, canvas size, fps.",
         R"JSON({"type":"object","properties":{}})JSON");
-    add("sceneforge_gui_screenshot",
+    add("kubriva_gui_screenshot",
         "Capture what is currently shown in the live GUI window (OpenGL framebuffer) as a PNG image. Optional 'out' saves the PNG file relative to the MCP root. Returns text + image content.",
         R"JSON({"type":"object","properties":{"out":{"type":"string","description":"Optional PNG output path (relative to the MCP root)"}}})JSON");
-    add("sceneforge_gui_render",
-        "High-quality software render (identical to sceneforge_render) of the scene currently open in the GUI, using the GUI's current camera, animation mode/time and toggles. Optional: width, height, ssaa, out (PNG path relative to the MCP root). Returns text + image content.",
+    add("kubriva_gui_render",
+        "High-quality software render (identical to kubriva_render) of the scene currently open in the GUI, using the GUI's current camera, animation mode/time and toggles. Optional: width, height, ssaa, out (PNG path relative to the MCP root). Returns text + image content.",
         R"JSON({"type":"object","properties":{"width":{"type":"integer","description":"Output width 64..2048"},"height":{"type":"integer","description":"Output height 64..2048"},"ssaa":{"type":"integer","description":"Supersampling 1..4 (default: scene setting)"},"out":{"type":"string","description":"Optional PNG output path (relative to the MCP root)"}}})JSON");
-    add("sceneforge_gui_works",
-        "AI works tabs of the live GUI window. Actions: 'list'/'refresh' (return worksDir, mcpConfig, enabled, viewOnly, count, active and works[]), 'open' (load a saved work by id/title/file into the 3D viewer; its tab becomes active; returns GUI state + works), 'delete' (delete the work: removes its <id>.sfwork.json file and its tab), 'save' (save the scene currently open in the GUI as a work in the works folder: optional title, id, kind, overwrite, preview), 'reset' (same as the GUI 'Сбросить' button: forget the selected works folder, delete the generated universal MCP config sceneforge-mcp.json from it, return to view-only mode; work files are not deleted).",
+    add("kubriva_gui_works",
+        "AI works tabs of the live GUI window. Actions: 'list'/'refresh' (return worksDir, mcpConfig, enabled, viewOnly, count, active and works[]), 'open' (load a saved work by id/title/file into the 3D viewer; its tab becomes active; returns GUI state + works), 'delete' (delete the work: removes its <id>.sfwork.json file and its tab), 'save' (save the scene currently open in the GUI as a work in the works folder: optional title, id, kind, overwrite, preview), 'reset' (same as the GUI 'Сбросить' button: forget the selected works folder, delete the generated universal MCP config kubriva-mcp.json from it, return to view-only mode; work files are not deleted).",
         R"JSON({"type":"object","properties":{"action":{"type":"string","enum":["list","refresh","open","delete","save","reset"],"description":"Action (default list)"},"work":{"type":"string","description":"Work id, title or file name (for open/delete)"},"title":{"type":"string","description":"Display name (for save; default scene.name)"},"id":{"type":"string","description":"Explicit work id (for save)"},"kind":{"type":"string","enum":["scene","animation","auto"],"description":"Work kind (for save)"},"overwrite":{"type":"boolean","description":"Overwrite an existing work with the same id (default true)"},"preview":{"type":"boolean","description":"Render and embed a preview thumbnail (default true)"}}})JSON");
     return arr;
 }
 
 static Json guiCallTool(void*, const std::string& name, const Json& args, bool& handled) {
     handled = true;
-    if (name == "sceneforge_gui_open") return guiToolOpen(args);
-    if (name == "sceneforge_gui_control") return guiToolControl(args);
-    if (name == "sceneforge_gui_state") return guiText(guiStateJson().dump(2));
-    if (name == "sceneforge_gui_screenshot") return guiToolScreenshot(args);
-    if (name == "sceneforge_gui_render") return guiToolRender(args);
-    if (name == "sceneforge_gui_works") return guiToolWorks(args);
+    if (name == "kubriva_gui_open") return guiToolOpen(args);
+    if (name == "kubriva_gui_control") return guiToolControl(args);
+    if (name == "kubriva_gui_state") return guiText(guiStateJson().dump(2));
+    if (name == "kubriva_gui_screenshot") return guiToolScreenshot(args);
+    if (name == "kubriva_gui_render") return guiToolRender(args);
+    if (name == "kubriva_gui_works") return guiToolWorks(args);
     handled = false;
     return Json();
 }
@@ -3026,7 +3026,7 @@ int sf::runGui(const GuiOptions& opts) {
     wcMain.hCursor = LoadCursor(nullptr, IDC_ARROW);
     wcMain.hIcon = LoadIcon(nullptr, IDI_APPLICATION);
     wcMain.hbrBackground = (HBRUSH)(COLOR_BTNFACE + 1);
-    wcMain.lpszClassName = L"SceneForgeGuiMain";
+    wcMain.lpszClassName = L"KubrivaGuiMain";
     RegisterClassW(&wcMain);
 
     WNDCLASSW wcCanvas{};
@@ -3034,19 +3034,19 @@ int sf::runGui(const GuiOptions& opts) {
     wcCanvas.lpfnWndProc = canvasProc;
     wcCanvas.hInstance = g.hinst;
     wcCanvas.hCursor = LoadCursor(nullptr, IDC_ARROW);
-    wcCanvas.lpszClassName = L"SceneForgeGuiCanvas";
+    wcCanvas.lpszClassName = L"KubrivaGuiCanvas";
     RegisterClassW(&wcCanvas);
 
     DWORD style = WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN;
     int clientH = g.winH + kStatusH + g.worksBarH;  // --width/--height = 3D canvas size; works bar + status add height
     RECT rc{0, 0, g.winW, clientH};
     AdjustWindowRect(&rc, style, TRUE);
-    HWND hwnd = CreateWindowExW(0, L"SceneForgeGuiMain", L"SceneForge", style, CW_USEDEFAULT, CW_USEDEFAULT,
+    HWND hwnd = CreateWindowExW(0, L"KubrivaGuiMain", L"Kubriva", style, CW_USEDEFAULT, CW_USEDEFAULT,
                                 rc.right - rc.left, rc.bottom - rc.top, nullptr, nullptr, g.hinst, nullptr);
     if (!hwnd) { std::fprintf(stderr, "gui: failed to create main window\n"); return 1; }
     g.hwnd = hwnd;
     g.worksBar = CreateWindowExW(0, kWorksBarClass, L"", WS_CHILD | WS_VISIBLE, 0, 0, g.winW, std::max(1, g.worksBarH), hwnd, nullptr, g.hinst, nullptr);
-    g.canvas = CreateWindowExW(0, L"SceneForgeGuiCanvas", L"", WS_CHILD | WS_VISIBLE, 0, 0, g.winW, g.winH, hwnd, nullptr, g.hinst, nullptr);
+    g.canvas = CreateWindowExW(0, L"KubrivaGuiCanvas", L"", WS_CHILD | WS_VISIBLE, 0, 0, g.winW, g.winH, hwnd, nullptr, g.hinst, nullptr);
     g.status = CreateWindowExW(0, L"STATIC", L"", WS_CHILD | WS_VISIBLE | SS_LEFTNOWORDWRAP | SS_CENTERIMAGE, 0, 0, 10, 10, hwnd, (HMENU)2001, g.hinst, nullptr);
     if (!g.worksBar || !g.canvas || !g.status) { std::fprintf(stderr, "gui: failed to create child windows\n"); return 1; }
     SendMessageW(g.status, WM_SETFONT, (WPARAM)GetStockObject(DEFAULT_GUI_FONT), TRUE);
@@ -3118,7 +3118,7 @@ int sf::runGui(const GuiOptions& opts) {
         else g.glReady = true;
     }
     if (glFail) {
-        if (!g.noDialogs) MessageBoxW(hwnd, L"OpenGL 3.3 is not available on this system (or the driver is too old).\nUse sceneforge-mcp.exe / sceneforge.exe render for software rendering.", L"SceneForge", MB_OK | MB_ICONERROR);
+        if (!g.noDialogs) MessageBoxW(hwnd, L"OpenGL 3.3 is not available on this system (or the driver is too old).\nUse kubriva-mcp.exe / kubriva.exe render for software rendering.", L"Kubriva", MB_OK | MB_ICONERROR);
         return 1;
     }
     PFN_wglSwapIntervalEXT swapInterval = reinterpret_cast<PFN_wglSwapIntervalEXT>(reinterpret_cast<void*>(wglGetProcAddress("wglSwapIntervalEXT")));
@@ -3223,18 +3223,18 @@ int sf::runGui(const GuiOptions& opts) {
     // live MCP host
     McpHost host;
     host.user = nullptr;
-    host.serverName = "sceneforge-gui";
+    host.serverName = "kubriva-gui";
     host.serverVersion = SF_VERSION;
     host.instructions =
-        "SceneForge GUI: a live desktop window (OpenGL preview) that the human is looking at. "
-        "You can drive this same window over MCP. Call sceneforge_gui_state to see what is open, "
-        "sceneforge_gui_open to load a scene (JSON object, JSON string, or .json path) into the window, "
-        "sceneforge_gui_control to play/pause, scrub time, switch clips, move the orbit camera or toggle shadows/environment, "
-        "sceneforge_gui_screenshot to see exactly what the window currently shows (PNG), and "
-        "sceneforge_gui_render for a high-quality software render of the current GUI view, and "
-        "sceneforge_gui_works to list/open/delete/save/reset AI works shown as tabs above the 3D view. "
-        "The authoring tools (sceneforge_docs/validate/render/..., sceneforge_save_work/list_works/load_work/view_work/delete_work) work here too. "
-        "sceneforge_save_work and sceneforge_load_work return the saved preview PNG, and sceneforge_view_work renders any saved work "
+        "Kubriva GUI: a live desktop window (OpenGL preview) that the human is looking at. "
+        "You can drive this same window over MCP. Call kubriva_gui_state to see what is open, "
+        "kubriva_gui_open to load a scene (JSON object, JSON string, or .json path) into the window, "
+        "kubriva_gui_control to play/pause, scrub time, switch clips, move the orbit camera or toggle shadows/environment, "
+        "kubriva_gui_screenshot to see exactly what the window currently shows (PNG), and "
+        "kubriva_gui_render for a high-quality software render of the current GUI view, and "
+        "kubriva_gui_works to list/open/delete/save/reset AI works shown as tabs above the 3D view. "
+        "The authoring tools (kubriva_docs/validate/render/..., kubriva_save_work/list_works/load_work/view_work/delete_work) work here too. "
+        "kubriva_save_work and kubriva_load_work return the saved preview PNG, and kubriva_view_work renders any saved work "
         "(single moment, clip, or up to 12 frames) as PNG so you can look at what you made.";
     host.listTools = &guiListTools;
     host.callTool = &guiCallTool;
@@ -3300,6 +3300,6 @@ int sf::runViewer(const Scene& scene) {
 }
 
 #else
-int sf::runGui(const GuiOptions&) { std::fprintf(stderr, "sceneforge-gui is only available on Windows\n"); return 1; }
+int sf::runGui(const GuiOptions&) { std::fprintf(stderr, "kubriva-gui is only available on Windows\n"); return 1; }
 int sf::runViewer(const Scene&) { std::fprintf(stderr, "viewer is only available on Windows\n"); return 1; }
 #endif

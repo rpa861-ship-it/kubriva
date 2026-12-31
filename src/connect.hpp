@@ -1,4 +1,4 @@
-// SceneForge Connect — shared options for console and GUI modes.
+// Kubriva Connect — shared options for console and GUI modes.
 #pragma once
 #include <string>
 

@@ -1,17 +1,17 @@
-// SceneForge — installer / updater (sceneforge-setup.exe).
-// Copies all SceneForge programs, examples, schema, docs, GUI settings and MCP configs into a folder
+// Kubriva — installer / updater (kubriva-setup.exe).
+// Copies all Kubriva programs, examples, schema, docs, GUI settings and MCP configs into a folder
 // chosen by the user. Two modes in the GUI: fresh install OR "engine already exists" (pick the folder with
-// SceneForge files and refresh/repair it, keeping works, settings and foreign files).
+// Kubriva files and refresh/repair it, keeping works, settings and foreign files).
 // The "Обновление" button checks GitHub Releases (SF_UPDATE_REPO in version.hpp), downloads the new
-// sceneforge-setup.exe, verifies its SHA-256 digest (when GitHub provides it) and runs it silently into
+// kubriva-setup.exe, verifies its SHA-256 digest (when GitHub provides it) and runs it silently into
 // the chosen folder. Only Win32 APIs are used (WinHTTP for HTTPS); no external dependencies.
 // Payload (exes, examples, schema, README.md, AGENTS.md) is embedded as RCDATA resources by build.ps1;
 // when resources are missing (dev build without windres) the files are taken next to the installer.
 //
-// Silent CLI:  sceneforge-setup --dir <folder> [--works <folder>] --silent [--json] [--run]
-//              sceneforge-setup --existing <folder> [--works <folder>] --silent [--json]
-//              sceneforge-setup --check-update [--json] [--update-url <url>]
-//              sceneforge-setup --update [--dir <folder> | --existing <folder>] [--works <folder>] [--json]
+// Silent CLI:  kubriva-setup --dir <folder> [--works <folder>] --silent [--json] [--run]
+//              kubriva-setup --existing <folder> [--works <folder>] --silent [--json]
+//              kubriva-setup --check-update [--json] [--update-url <url>]
+//              kubriva-setup --update [--dir <folder> | --existing <folder>] [--works <folder>] [--json]
 // GUI (no CLI action): a Win32 window with mode radios, folder pickers, options, log, progress,
 // "Установить" / "Обновить файлы", "Обновление" (GitHub) and "Открыть папку".
 #include "json.hpp"
@@ -57,10 +57,10 @@ struct PayloadItem {
 };
 
 const PayloadItem kPayload[] = {
-    {201, "sceneforge.exe"},
-    {202, "sceneforge-mcp.exe"},
-    {203, "sceneforge-gui.exe"},
-    {204, "sceneforge-connect.exe"},
+    {201, "kubriva.exe"},
+    {202, "kubriva-mcp.exe"},
+    {203, "kubriva-gui.exe"},
+    {204, "kubriva-connect.exe"},
     {205, "mcp-client.exe"},
     {210, "examples\\basic.json"},
     {211, "examples\\animation.json"},
@@ -264,10 +264,10 @@ private:
 // ---------------------------------------------------------------- engine detection / versions
 
 const char* const kEngineExeNames[] = {
-    "sceneforge.exe", "sceneforge-gui.exe", "sceneforge-mcp.exe", "sceneforge-connect.exe", "mcp-client.exe",
+    "kubriva.exe", "kubriva-gui.exe", "kubriva-mcp.exe", "kubriva-connect.exe", "mcp-client.exe",
 };
 
-// Returns the names of SceneForge programs present in 'dir' (empty = no engine found there).
+// Returns the names of Kubriva programs present in 'dir' (empty = no engine found there).
 std::vector<std::string> detectEngineFiles(const std::string& dir) {
     std::vector<std::string> found;
     std::string d = trimStr(dir);
@@ -339,10 +339,10 @@ std::string resolveUrl(const std::string& base, const std::string& refIn) {
 std::string updateUrlFor(const std::string& overrideUrl, const std::string& overrideRepo) {
     std::string u = trimStr(overrideUrl);
     if (!u.empty()) return u;
-    u = trimStr(envUtf8("SCENEFORGE_UPDATE_URL"));
+    u = trimStr(envUtf8("KUBRIVA_UPDATE_URL"));
     if (!u.empty()) return u;
     std::string repo = trimStr(overrideRepo);
-    if (repo.empty()) repo = trimStr(envUtf8("SCENEFORGE_UPDATE_REPO"));
+    if (repo.empty()) repo = trimStr(envUtf8("KUBRIVA_UPDATE_REPO"));
     if (repo.empty()) repo = SF_UPDATE_REPO;
     return "https://api.github.com/repos/" + repo + "/releases/latest";
 }
@@ -479,7 +479,7 @@ bool httpGet(const std::string& urlIn, const std::string& accept, std::vector<ui
         std::wstring lowHost = hostName;
         for (auto& c : lowHost) c = (wchar_t)towlower(c);
 
-        HINTERNET session = WinHttpOpen(L"SceneForgeSetup/" SF_VERSION, WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,
+        HINTERNET session = WinHttpOpen(L"KubrivaSetup/" SF_VERSION, WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,
                                         WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
         if (!session) { err = "WinHttpOpen: " + winErrText(GetLastError()); return false; }
         WinHttpSetTimeouts(session, 15000, 15000, 30000, 120000);
@@ -504,7 +504,7 @@ bool httpGet(const std::string& urlIn, const std::string& accept, std::vector<ui
         };
         if (!connect || !req) { err = "WinHttpConnect/OpenRequest: " + winErrText(GetLastError()); cleanup(); return false; }
 
-        std::string headers = "Accept: " + accept + "\r\nUser-Agent: SceneForgeSetup/" SF_VERSION "\r\n";
+        std::string headers = "Accept: " + accept + "\r\nUser-Agent: KubrivaSetup/" SF_VERSION "\r\n";
         std::wstring wheaders = widenUtf8(headers);
         if (!WinHttpSendRequest(req, wheaders.c_str(), (DWORD)-1L, WINHTTP_NO_REQUEST_DATA, 0, 0, 0) ||
             !WinHttpReceiveResponse(req, nullptr)) {
@@ -602,7 +602,7 @@ UpdateInfo checkForUpdate(const std::string& overrideUrl, const std::string& ove
         for (const sf::Json& a : assets->arr) {
             if (!a.isObject()) continue;
             const sf::Json* n = a.get("name");
-            if (n && n->isString() && lowerAscii(n->str) == "sceneforge-setup.exe") { pick = &a; break; }
+            if (n && n->isString() && lowerAscii(n->str) == "kubriva-setup.exe") { pick = &a; break; }
         }
         if (!pick) {
             for (const sf::Json& a : assets->arr) {
@@ -632,7 +632,7 @@ bool downloadUpdate(const UpdateInfo& info, const std::string& overrideUrl, cons
     err.clear();
     bytes.clear();
     if (info.asset.url.empty()) {
-        err = "в релизе " + info.latestVersion + " нет файла sceneforge-setup.exe";
+        err = "в релизе " + info.latestVersion + " нет файла kubriva-setup.exe";
         return false;
     }
     std::string url = resolveUrl(updateUrlFor(overrideUrl, overrideRepo), info.asset.url);
@@ -676,7 +676,7 @@ bool runChildSetup(const std::string& exePath, const std::string& target, const 
     wchar_t tmpDir[MAX_PATH + 1];
     DWORD tn = GetTempPathW(MAX_PATH, tmpDir);
     std::wstring tmpBase = tn ? std::wstring(tmpDir) : L".";
-    std::wstring reportPath = tmpBase + L"sceneforge-update-report-" + std::to_wstring((unsigned long)GetCurrentProcessId()) + L".json";
+    std::wstring reportPath = tmpBase + L"kubriva-update-report-" + std::to_wstring((unsigned long)GetCurrentProcessId()) + L".json";
     // The report file must be inheritable: the child setup is a GUI-subsystem exe and writes its JSON report
     // to the inherited stdout handle (STARTF_USESTDHANDLES below).
     SECURITY_ATTRIBUTES sa;
@@ -752,13 +752,13 @@ bool installDownloadedUpdate(const UpdateInfo& info, const std::string& override
     if (outDownloaded) *outDownloaded = 0;
     if (trimStr(target).empty()) { err = "не указана папка для обновления"; return false; }
     std::vector<uint8_t> bytes;
-    L("Скачивание sceneforge-setup.exe (" + info.latestVersion + ")…");
+    L("Скачивание kubriva-setup.exe (" + info.latestVersion + ")…");
     if (!downloadUpdate(info, overrideUrl, overrideRepo, bytes, err, progress)) return false;
     if (outDownloaded) *outDownloaded = bytes.size();
     L("Скачано " + std::to_string(bytes.size()) + " байт.");
     wchar_t tmpDir[MAX_PATH + 1];
     DWORD tn = GetTempPathW(MAX_PATH, tmpDir);
-    std::wstring tpath = (tn ? std::wstring(tmpDir) : L".") + L"sceneforge-setup-" + widenUtf8(info.latestVersion) +
+    std::wstring tpath = (tn ? std::wstring(tmpDir) : L".") + L"kubriva-setup-" + widenUtf8(info.latestVersion) +
                          L"-" + std::to_wstring((unsigned long)GetCurrentProcessId()) + L".exe";
     if (!writeBytes(narrowUtf8(tpath), bytes)) {
         err = "не удалось сохранить скачанный установщик во временную папку";
@@ -770,7 +770,7 @@ bool installDownloadedUpdate(const UpdateInfo& info, const std::string& override
     } guard{tpath};
 
     std::string self = selfExePathUtf8();
-    std::string tgtSetup = (fs::u8path(target) / "sceneforge-setup.exe").u8string();
+    std::string tgtSetup = (fs::u8path(target) / "kubriva-setup.exe").u8string();
     std::string oldSelf = tgtSetup + ".old";
     bool renamedSelf = false;
     if (!self.empty() && samePath(self, tgtSetup)) {
@@ -779,7 +779,7 @@ bool installDownloadedUpdate(const UpdateInfo& info, const std::string& override
             renamedSelf = true;
             L("Прежний сетап переименован на время обновления.");
         } else {
-            L("ПРЕДУПРЕЖДЕНИЕ: не удалось переименовать текущий sceneforge-setup.exe — файл сетапа в папке может остаться старым.");
+            L("ПРЕДУПРЕЖДЕНИЕ: не удалось переименовать текущий kubriva-setup.exe — файл сетапа в папке может остаться старым.");
         }
     }
     sf::Json report;
@@ -798,10 +798,10 @@ bool installDownloadedUpdate(const UpdateInfo& info, const std::string& override
     // The child copies itself into the target folder; make sure the new setup is really there.
     std::vector<uint8_t> have;
     if (!readBytes(tgtSetup, have) || have != bytes) {
-        if (writeBytes(tgtSetup, bytes)) L("Файл sceneforge-setup.exe в папке установки обновлён.");
-        else L("ПРЕДУПРЕЖДЕНИЕ: файл sceneforge-setup.exe в папке установки не обновлён (возможно, он запущен в другом окне).");
+        if (writeBytes(tgtSetup, bytes)) L("Файл kubriva-setup.exe в папке установки обновлён.");
+        else L("ПРЕДУПРЕЖДЕНИЕ: файл kubriva-setup.exe в папке установки не обновлён (возможно, он запущен в другом окне).");
     }
-    L("Готово: файлы SceneForge обновлены до версии " + info.latestVersion + ".");
+    L("Готово: файлы Kubriva обновлены до версии " + info.latestVersion + ".");
     if (outReport) *outReport = report;
     return true;
 }
@@ -853,7 +853,7 @@ bool writeSettingsFile(const std::string& settingsPath, const std::string& works
     return true;
 }
 
-std::string mcpExeName() { return "sceneforge-mcp.exe"; }
+std::string mcpExeName() { return "kubriva-mcp.exe"; }
 
 bool isOursMcpServersConfig(const std::string& path) {
     std::string text;
@@ -863,10 +863,13 @@ bool isOursMcpServersConfig(const std::string& path) {
     if (!sf::parseJson(text, j, je) || !j.isObject()) return false;
     const sf::Json* s = j.get("mcpServers");
     if (!s || !s->isObject()) return false;
-    const sf::Json* e = s->get("sceneforge");
+    // Also recognize configs generated before the rename (server "sceneforge", exe sceneforge-mcp.exe).
+    const sf::Json* e = s->get("kubriva");
+    if (!e || !e->isObject()) e = s->get("sceneforge");
     if (!e || !e->isObject()) return false;
     const sf::Json* c = e->get("command");
-    return c && c->isString() && endsWithNoCase(c->str, "\\" + mcpExeName());
+    return c && c->isString() &&
+           (endsWithNoCase(c->str, "\\" + mcpExeName()) || endsWithNoCase(c->str, "\\sceneforge-mcp.exe"));
 }
 
 bool isOursOpencodeConfig(const std::string& path) {
@@ -877,11 +880,13 @@ bool isOursOpencodeConfig(const std::string& path) {
     if (!sf::parseJson(text, j, je) || !j.isObject()) return false;
     const sf::Json* m = j.get("mcp");
     if (!m || !m->isObject()) return false;
-    const sf::Json* e = m->get("sceneforge");
+    const sf::Json* e = m->get("kubriva");
+    if (!e || !e->isObject()) e = m->get("sceneforge");
     if (!e || !e->isObject()) return false;
     const sf::Json* c = e->get("command");
     if (!c || !c->isArray() || c->arr.empty()) return false;
-    return c->arr[0].isString() && endsWithNoCase(c->arr[0].str, "\\" + mcpExeName());
+    return c->arr[0].isString() &&
+           (endsWithNoCase(c->arr[0].str, "\\" + mcpExeName()) || endsWithNoCase(c->arr[0].str, "\\sceneforge-mcp.exe"));
 }
 
 // ---------------------------------------------------------------- install core
@@ -892,8 +897,8 @@ struct InstallResult {
     std::string target;
     std::string worksDir;
     std::string settingsPath;
-    std::string universalConfig;        // <works folder>\sceneforge-mcp.json (or -1, -2...)
-    std::string targetUniversalConfig;  // <target>\sceneforge-mcp.json
+    std::string universalConfig;        // <works folder>\kubriva-mcp.json (or -1, -2...)
+    std::string targetUniversalConfig;  // <target>\kubriva-mcp.json
     std::string mcpServersConfig;       // <target>\mcp_servers.json ("" if a foreign file was kept)
     std::string opencodeConfig;         // <target>\opencode.json   ("" if a foreign file was kept)
     std::vector<std::string> configs;   // absolute paths of all MCP configs written
@@ -901,8 +906,8 @@ struct InstallResult {
     std::vector<std::string> skipped;   // foreign files left untouched
     bool settingsPreserved = false;     // previous worksDir from settings was kept
     bool existingMode = false;          // user picked "engine already exists" (--existing / GUI radio)
-    std::vector<std::string> engineFiles;  // SceneForge programs found in target before writing
-    std::string setupCopy;              // <target>\sceneforge-setup.exe (copy of this setup)
+    std::vector<std::string> engineFiles;  // Kubriva programs found in target before writing
+    std::string setupCopy;              // <target>\kubriva-setup.exe (copy of this setup)
     std::string setupCopyError;         // non-fatal warning when the setup copy could not be written
 };
 
@@ -933,12 +938,12 @@ bool installTo(const std::string& targetIn, const std::string& worksIn, InstallR
     if (!writableDir(target)) { res.error = "нет прав на запись в папку установки: " + target; return false; }
     res.target = target;
     res.engineFiles = detectEngineFiles(target);
-    if (!res.engineFiles.empty()) log("В папке уже есть SceneForge: " + joinVec(res.engineFiles, ", "));
+    if (!res.engineFiles.empty()) log("В папке уже есть Kubriva: " + joinVec(res.engineFiles, ", "));
     log("Папка установки: " + target);
     prog(++step, total);
 
     // Works folder: explicit --works, else the previous one from the target settings, else <target>\works.
-    std::string settingsPath = (fs::u8path(target) / "sceneforge-gui.settings.json").u8string();
+    std::string settingsPath = (fs::u8path(target) / "kubriva-gui.settings.json").u8string();
     std::string works = trimStr(worksIn);
     if (works.empty()) {
         std::string prev;
@@ -974,7 +979,7 @@ bool installTo(const std::string& targetIn, const std::string& worksIn, InstallR
         std::error_code e2;
         if (!dst.parent_path().empty()) fs::create_directories(dst.parent_path(), e2);
         if (!writeBytes(dst.u8string(), data)) {
-            res.error = "не удалось записать '" + dst.u8string() + "' (файл занят? закройте SceneForge и повторите)";
+            res.error = "не удалось записать '" + dst.u8string() + "' (файл занят? закройте Kubriva и повторите)";
             return false;
         }
         res.files.push_back(it.rel);
@@ -986,16 +991,16 @@ bool installTo(const std::string& targetIn, const std::string& worksIn, InstallR
     // (the running setup itself is skipped: Windows does not allow overwriting a running exe).
     {
         std::string self = selfExePathUtf8();
-        std::string dst = (fs::u8path(target) / "sceneforge-setup.exe").u8string();
+        std::string dst = (fs::u8path(target) / "kubriva-setup.exe").u8string();
         if (!self.empty() && samePath(self, dst)) {
             res.setupCopy = dst;
         } else if (!self.empty()) {
             std::vector<uint8_t> me;
             if (readBytes(self, me) && !me.empty() && writeBytes(dst, me)) {
                 res.setupCopy = dst;
-                log("  записан sceneforge-setup.exe (" + std::to_string(me.size()) + " байт)");
+                log("  записан kubriva-setup.exe (" + std::to_string(me.size()) + " байт)");
             } else {
-                res.setupCopyError = "не удалось скопировать sceneforge-setup.exe в папку установки (файл занят?)";
+                res.setupCopyError = "не удалось скопировать kubriva-setup.exe в папку установки (файл занят?)";
                 log("ПРЕДУПРЕЖДЕНИЕ: " + res.setupCopyError);
             }
         }
@@ -1049,7 +1054,7 @@ bool installTo(const std::string& targetIn, const std::string& worksIn, InstallR
         std::string p = (fs::u8path(target) / "mcp_servers.json").u8string();
         if (fs::exists(fs::u8path(p), ec) && !isOursMcpServersConfig(p)) {
             res.skipped.push_back("mcp_servers.json");
-            log("Пропущен существующий mcp_servers.json (создан не SceneForge)");
+            log("Пропущен существующий mcp_servers.json (создан не Kubriva)");
         } else {
             if (!writeIfChanged(p, sf::mcpServersConfigJson(root, works, mcpExe))) {
                 res.error = "не удалось записать '" + p + "'";
@@ -1067,7 +1072,7 @@ bool installTo(const std::string& targetIn, const std::string& worksIn, InstallR
         std::string p = (fs::u8path(target) / "opencode.json").u8string();
         if (fs::exists(fs::u8path(p), ec) && !isOursOpencodeConfig(p)) {
             res.skipped.push_back("opencode.json");
-            log("Пропущен существующий opencode.json (создан не SceneForge)");
+            log("Пропущен существующий opencode.json (создан не Kubriva)");
         } else {
             if (!writeIfChanged(p, sf::mcpOpencodeConfigJson(root, works, mcpExe))) {
                 res.error = "не удалось записать '" + p + "'";
@@ -1114,7 +1119,7 @@ sf::Json resultToJson(const InstallResult& r) {
 // ---------------------------------------------------------------- launchers
 
 bool launchGui(const std::string& target, std::string& err) {
-    fs::path exe = fs::u8path(target) / "sceneforge-gui.exe";
+    fs::path exe = fs::u8path(target) / "kubriva-gui.exe";
     std::wstring wexe = exe.wstring();
     std::wstring wdir = fs::u8path(target).wstring();
     HINSTANCE r = ShellExecuteW(nullptr, L"open", wexe.c_str(), nullptr, wdir.c_str(), SW_SHOWNORMAL);
@@ -1235,11 +1240,11 @@ UpdateJob g_ujob;
 
 std::string defaultInstallDir() {
     std::error_code ec;
-    if (fs::exists(fs::u8path("D:\\AI"), ec)) return "D:\\AI\\sceneforge";
-    if (fs::exists(fs::u8path("D:\\"), ec)) return "D:\\SceneForge";
+    if (fs::exists(fs::u8path("D:\\AI"), ec)) return "D:\\AI\\kubriva";
+    if (fs::exists(fs::u8path("D:\\"), ec)) return "D:\\Kubriva";
     fs::path ed = exeDir();
-    if (!ed.empty()) return (ed.parent_path() / "SceneForge").u8string();
-    return "SceneForge";
+    if (!ed.empty()) return (ed.parent_path() / "Kubriva").u8string();
+    return "Kubriva";
 }
 
 std::string defaultWorksFor(const std::string& dir, const std::string& explicitWorks) {
@@ -1248,7 +1253,7 @@ std::string defaultWorksFor(const std::string& dir, const std::string& explicitW
     std::string d = trimStr(dir);
     if (d.empty()) return std::string();
     std::string prev;
-    if (readSettingsWorksDir((fs::u8path(d) / "sceneforge-gui.settings.json").u8string(), prev)) return prev;
+    if (readSettingsWorksDir((fs::u8path(d) / "kubriva-gui.settings.json").u8string(), prev)) return prev;
     return (fs::u8path(d) / "works").u8string();
 }
 
@@ -1330,8 +1335,8 @@ void refreshDetectLabel() {
     bool ex = existingModeChecked();
     std::string text;
     if (found.empty()) {
-        if (ex) text = "Файлы SceneForge не найдены — выберите папку с движком (sceneforge.exe, sceneforge-gui.exe…).";
-        else text = "Файлы SceneForge в папке не найдены — будет выполнена новая установка.";
+        if (ex) text = "Файлы Kubriva не найдены — выберите папку с движком (kubriva.exe, kubriva-gui.exe…).";
+        else text = "Файлы Kubriva в папке не найдены — будет выполнена новая установка.";
     } else {
         std::string shown;
         for (size_t i = 0; i < found.size() && i < 3; i++) { if (i) shown += ", "; shown += found[i]; }
@@ -1525,7 +1530,7 @@ void pollUpdateJob() {
         if (!ok) {
             logLine(s.hLog, "ОШИБКА: " + error);
             SetWindowTextW(s.hStatus, L"Не удалось проверить обновления — подробности в журнале.");
-            MessageBoxW(s.hwnd, toWide(error).c_str(), L"Обновление SceneForge", MB_ICONWARNING | MB_OK);
+            MessageBoxW(s.hwnd, toWide(error).c_str(), L"Обновление Kubriva", MB_ICONWARNING | MB_OK);
             return;
         }
         if (!available) {
@@ -1539,10 +1544,10 @@ void pollUpdateJob() {
             notes = g_ujob.info.notes;
         }
         if (notes.size() > 500) notes = notes.substr(0, 500) + "…";
-        std::string msg = "Доступно обновление SceneForge " + latest + " (у вас " SF_VERSION ").\n\nСкачать и установить в папку:\n" + target + "\n";
+        std::string msg = "Доступно обновление Kubriva " + latest + " (у вас " SF_VERSION ").\n\nСкачать и установить в папку:\n" + target + "\n";
         if (!notes.empty()) msg += "\nЧто нового:\n" + notes + "\n";
         msg += "\nОбновление заменит программы и документацию; работы, настройки и чужие файлы сохранятся. Продолжить?";
-        if (MessageBoxW(s.hwnd, toWide(msg).c_str(), L"Обновление SceneForge", MB_ICONQUESTION | MB_YESNO) == IDYES) {
+        if (MessageBoxW(s.hwnd, toWide(msg).c_str(), L"Обновление Kubriva", MB_ICONQUESTION | MB_YESNO) == IDYES) {
             startUpdateJob(2);
         } else {
             SetWindowTextW(s.hStatus, L"Обновление отменено.");
@@ -1559,12 +1564,12 @@ void pollUpdateJob() {
             logLine(s.hLog, "Обновление установлено: версия " + latest + ".");
             if (SendMessageW(s.hChkRun, BM_GETCHECK, 0, 0) == BST_CHECKED) {
                 std::string lerr;
-                if (launchGui(target, lerr)) logLine(s.hLog, "SceneForge запущен.");
-                else logLine(s.hLog, "Не удалось запустить SceneForge: " + lerr);
+                if (launchGui(target, lerr)) logLine(s.hLog, "Kubriva запущен.");
+                else logLine(s.hLog, "Не удалось запустить Kubriva: " + lerr);
             }
         } else {
             logLine(s.hLog, "ОШИБКА: " + error);
-            MessageBoxW(s.hwnd, toWide(error).c_str(), L"Обновление SceneForge", MB_ICONERROR | MB_OK);
+            MessageBoxW(s.hwnd, toWide(error).c_str(), L"Обновление Kubriva", MB_ICONERROR | MB_OK);
         }
     }
 }
@@ -1584,9 +1589,9 @@ void doInstallGui() {
         SetWindowTextW(s.hStatus, L"Движок в выбранной папке не найден.");
         refreshDetectLabel();
         MessageBoxW(s.hwnd,
-            L"В выбранной папке не найдены файлы SceneForge (sceneforge.exe, sceneforge-gui.exe, sceneforge-mcp.exe…).\n\n"
-            L"Выберите папку, где уже лежит движок, или переключитесь на «Установить SceneForge в выбранную папку».",
-            L"SceneForge", MB_ICONWARNING | MB_OK);
+            L"В выбранной папке не найдены файлы Kubriva (kubriva.exe, kubriva-gui.exe, kubriva-mcp.exe…).\n\n"
+            L"Выберите папку, где уже лежит движок, или переключитесь на «Установить Kubriva в выбранную папку».",
+            L"Kubriva", MB_ICONWARNING | MB_OK);
         return;
     }
     SetWindowTextW(s.hLog, L"");
@@ -1619,17 +1624,17 @@ void doInstallGui() {
         if (SendMessageW(s.hChkRun, BM_GETCHECK, 0, 0) == BST_CHECKED) {
             std::string lerr;
             if (launchGui(res.target, lerr)) {
-                logLine(s.hLog, "SceneForge запущен.");
+                logLine(s.hLog, "Kubriva запущен.");
             } else {
-                logLine(s.hLog, "Не удалось запустить SceneForge: " + lerr);
-                MessageBoxW(s.hwnd, L"Не удалось запустить sceneforge-gui.exe.", L"SceneForge", MB_ICONWARNING | MB_OK);
+                logLine(s.hLog, "Не удалось запустить Kubriva: " + lerr);
+                MessageBoxW(s.hwnd, L"Не удалось запустить kubriva-gui.exe.", L"Kubriva", MB_ICONWARNING | MB_OK);
             }
         }
     } else {
         SetWindowTextW(s.hStatus, L"Ошибка установки — подробности в журнале.");
         logLine(s.hLog, "ОШИБКА: " + res.error);
         std::wstring msg = toWide(res.error);
-        MessageBoxW(s.hwnd, msg.c_str(), L"Установка SceneForge", MB_ICONERROR | MB_OK);
+        MessageBoxW(s.hwnd, msg.c_str(), L"Установка Kubriva", MB_ICONERROR | MB_OK);
     }
 }
 
@@ -1637,7 +1642,7 @@ void browseDirGui(HWND hwnd) {
     SetupGui& s = g_gui;
     std::string cur = trimStr(getEditUtf8(s.hDir));
     std::string picked;
-    const wchar_t* title = existingModeChecked() ? L"Папка с файлами SceneForge (движок уже есть)" : L"Куда установить SceneForge";
+    const wchar_t* title = existingModeChecked() ? L"Папка с файлами Kubriva (движок уже есть)" : L"Куда установить Kubriva";
     if (pickFolder(hwnd, title, cur.empty() ? defaultInstallDir() : cur, picked)) {
         std::string oldDefault = defaultWorksFor(cur, "");
         std::string curWorks = trimStr(getEditUtf8(s.hWorks));
@@ -1690,9 +1695,9 @@ LRESULT CALLBACK setupWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                     SetWindowTextW(s.hStatus, L"Движок в выбранной папке не найден.");
                     refreshDetectLabel();
                     MessageBoxW(hwnd,
-                        L"В выбранной папке не найдены файлы SceneForge.\n\n"
-                        L"Выберите папку с движком или переключитесь на «Установить SceneForge в выбранную папку» — тогда «Обновление» скачает и установит последнюю версию в эту папку.",
-                        L"SceneForge", MB_ICONWARNING | MB_OK);
+                        L"В выбранной папке не найдены файлы Kubriva.\n\n"
+                        L"Выберите папку с движком или переключитесь на «Установить Kubriva в выбранную папку» — тогда «Обновление» скачает и установит последнюю версию в эту папку.",
+                        L"Kubriva", MB_ICONWARNING | MB_OK);
                     return 0;
                 }
                 startUpdateJob(1);
@@ -1700,7 +1705,7 @@ LRESULT CALLBACK setupWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             }
             if (id == ID_BTN_OPEN) {
                 std::string dir = s.installed && !s.lastTarget.empty() ? s.lastTarget : trimStr(getEditUtf8(s.hDir));
-                if (!openFolder(dir)) MessageBoxW(hwnd, L"Не удалось открыть папку.", L"SceneForge", MB_ICONWARNING | MB_OK);
+                if (!openFolder(dir)) MessageBoxW(hwnd, L"Не удалось открыть папку.", L"Kubriva", MB_ICONWARNING | MB_OK);
                 return 0;
             }
             if (id == ID_BTN_CLOSE) { DestroyWindow(hwnd); return 0; }
@@ -1711,7 +1716,7 @@ LRESULT CALLBACK setupWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             break;
         case WM_CLOSE:
             if (g_ujob.running) {
-                MessageBoxW(hwnd, L"Идёт обновление — дождитесь его завершения.", L"SceneForge", MB_ICONINFORMATION | MB_OK);
+                MessageBoxW(hwnd, L"Идёт обновление — дождитесь его завершения.", L"Kubriva", MB_ICONINFORMATION | MB_OK);
                 return 0;
             }
             DestroyWindow(hwnd);
@@ -1769,7 +1774,7 @@ int runSetupGui(const std::string& dirArg, const std::string& worksArg, const st
     wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
     wc.hIcon = LoadIcon(nullptr, IDI_APPLICATION);
     wc.hbrBackground = (HBRUSH)(COLOR_BTNFACE + 1);
-    wc.lpszClassName = L"SceneForgeSetupWindow";
+    wc.lpszClassName = L"KubrivaSetupWindow";
     if (!RegisterClassExW(&wc)) return 1;
 
     DWORD style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
@@ -1778,7 +1783,7 @@ int runSetupGui(const std::string& dirArg, const std::string& worksArg, const st
     int winW = wr.right - wr.left, winH = wr.bottom - wr.top;
     int winX = work.left + std::max(0, (workW - winW) / 2);
     int winY = work.top + std::max(0, (workH - winH) / 2);
-    HWND hwnd = CreateWindowExW(0, L"SceneForgeSetupWindow", L"Установка SceneForge", style,
+    HWND hwnd = CreateWindowExW(0, L"KubrivaSetupWindow", L"Установка Kubriva", style,
                                 winX, winY, winW, winH, nullptr, nullptr, wc.hInstance, nullptr);
     if (!hwnd) return 1;
     s.hwnd = hwnd;
@@ -1826,18 +1831,18 @@ int runSetupGui(const std::string& dirArg, const std::string& worksArg, const st
         return h;
     };
 
-    s.hTitle = mkLabel(L"SceneForge — установка и обновление", s.fTitle);
+    s.hTitle = mkLabel(L"Kubriva — установка и обновление", s.fTitle);
     s.hSub = mkLabel(L"Версия " SF_VERSION L" · Новая установка или обновление папки с движком · «Обновление» ищет новую версию на GitHub", s.fUi);
-    s.hRadioInstall = mkRadio(L"Установить SceneForge в выбранную папку (новая установка)", ID_RADIO_INSTALL, !initExisting);
-    s.hRadioExisting = mkRadio(L"У меня уже есть движок — выбрать папку с файлами SceneForge", ID_RADIO_EXISTING, initExisting);
-    s.hLblDir = mkLabel(L"Папка SceneForge:", s.fUi);
+    s.hRadioInstall = mkRadio(L"Установить Kubriva в выбранную папку (новая установка)", ID_RADIO_INSTALL, !initExisting);
+    s.hRadioExisting = mkRadio(L"У меня уже есть движок — выбрать папку с файлами Kubriva", ID_RADIO_EXISTING, initExisting);
+    s.hLblDir = mkLabel(L"Папка Kubriva:", s.fUi);
     s.hDir = mkEdit(toWide(initDir), ES_AUTOHSCROLL, s.fUi, ID_DIR, WS_EX_CLIENTEDGE);
     s.hBrowseDir = mkBtn(L"Обзор…", ID_BTN_BROWSE_DIR);
     s.hDetect = mkLabel(L"", s.fUi);
     s.hLblWorks = mkLabel(L"Папка работ ИИ:", s.fUi);
     s.hWorks = mkEdit(toWide(initWorks), ES_AUTOHSCROLL, s.fUi, ID_WORKS, WS_EX_CLIENTEDGE);
     s.hBrowseWorks = mkBtn(L"Обзор…", ID_BTN_BROWSE_WORKS);
-    s.hChkRun = CreateWindowExW(0, L"BUTTON", L"Запустить SceneForge после установки", WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_AUTOCHECKBOX,
+    s.hChkRun = CreateWindowExW(0, L"BUTTON", L"Запустить Kubriva после установки", WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_AUTOCHECKBOX,
                                 0, 0, 10, 10, hwnd, (HMENU)(INT_PTR)ID_CHK_RUN, wc.hInstance, nullptr);
     SendMessageW(s.hChkRun, WM_SETFONT, (WPARAM)s.fUi, TRUE);
     SendMessageW(s.hChkRun, BM_SETCHECK, BST_CHECKED, 0);
@@ -1872,47 +1877,47 @@ int runSetupGui(const std::string& dirArg, const std::string& worksArg, const st
 
 static void printUsage(FILE* f) {
     std::fprintf(f,
-        "sceneforge-setup — установщик и обновлятор SceneForge: программы, примеры, схема, документация, настройки и\n"
+        "kubriva-setup — установщик и обновлятор Kubriva: программы, примеры, схема, документация, настройки и\n"
         "MCP-конфиги в одну папку, выбранную пользователем, плюс обновление с GitHub Releases.\n"
         "\n"
         "Использование:\n"
-        "  sceneforge-setup                                  окно: «Установить» или «У меня уже есть движок» + «Обновление»\n"
-        "  sceneforge-setup --dir <папка> [--works <папка>] --silent [--json] [--run]\n"
+        "  kubriva-setup                                  окно: «Установить» или «У меня уже есть движок» + «Обновление»\n"
+        "  kubriva-setup --dir <папка> [--works <папка>] --silent [--json] [--run]\n"
         "                                                    тихая установка/переустановка без окна\n"
-        "  sceneforge-setup --existing <папка> [--works <папка>] --silent [--json] [--run]\n"
+        "  kubriva-setup --existing <папка> [--works <папка>] --silent [--json] [--run]\n"
         "                                                    обновить/восстановить существующую папку с движком\n"
-        "  sceneforge-setup --check-update [--json] [--update-url <url>]\n"
+        "  kubriva-setup --check-update [--json] [--update-url <url>]\n"
         "                                                    проверить, есть ли обновление на GitHub\n"
-        "  sceneforge-setup --update [--dir <папка> | --existing <папка>] [--works <папка>] [--json] [--run]\n"
+        "  kubriva-setup --update [--dir <папка> | --existing <папка>] [--works <папка>] [--json] [--run]\n"
         "                                                    скачать и установить обновление с GitHub\n"
         "\n"
         "Опции:\n"
         "  --dir <folder>, -d <folder>      папка установки (exe, examples, schema, README.md, AGENTS.md, конфиги)\n"
-        "  --existing <folder>              папка, где уже лежит движок (sceneforge.exe / sceneforge-gui.exe / …):\n"
+        "  --existing <folder>              папка, где уже лежит движок (kubriva.exe / kubriva-gui.exe / …):\n"
         "                                    обновить программы и конфиги, сохранив работы и чужие файлы\n"
         "  --works <folder>, -w <folder>    папка работ ИИ (по умолчанию: прежняя из настроек папки установки,\n"
         "                                    иначе <папка установки>\\works)\n"
         "  --silent                         установить без окна и выйти (нужен --dir или --existing)\n"
         "  --json                           напечатать отчёт в JSON (--silent, --check-update, --update)\n"
-        "  --run                            запустить sceneforge-gui.exe после установки/обновления\n"
+        "  --run                            запустить kubriva-gui.exe после установки/обновления\n"
         "  --no-run                         не запускать (по умолчанию в тихом режиме)\n"
         "  --check-update                   проверить обновления на GitHub и выйти (код 0 — проверка удалась)\n"
-        "  --update                         скачать новый sceneforge-setup.exe из GitHub Releases и установить его\n"
+        "  --update                         скачать новый kubriva-setup.exe из GitHub Releases и установить его\n"
         "                                    в --dir/--existing (или в папку этого сетапа, если в ней есть движок)\n"
         "  --update-url <url>               свой URL JSON последнего релиза (по умолчанию GitHub API;\n"
-        "                                    также env SCENEFORGE_UPDATE_URL; репозиторий — env SCENEFORGE_UPDATE_REPO)\n"
+        "                                    также env KUBRIVA_UPDATE_URL; репозиторий — env KUBRIVA_UPDATE_REPO)\n"
         "  --version                        версия\n"
         "  --help, -h                       эта справка\n"
         "\n"
         "Что записывается в выбранную папку:\n"
-        "  sceneforge.exe, sceneforge-mcp.exe, sceneforge-gui.exe, sceneforge-connect.exe, mcp-client.exe,\n"
-        "  sceneforge-setup.exe (копия этого установщика, чтобы папка могла сама обновляться),\n"
+        "  kubriva.exe, kubriva-mcp.exe, kubriva-gui.exe, kubriva-connect.exe, mcp-client.exe,\n"
+        "  kubriva-setup.exe (копия этого установщика, чтобы папка могла сама обновляться),\n"
         "  examples\\*.json, schema\\scene.schema.json, README.md, AGENTS.md,\n"
-        "  sceneforge-gui.settings.json (worksDir = папка работ),\n"
-        "  sceneforge-mcp.json — универсальный MCP-конфиг (блоки mcpServers и mcp) в папке установки и в папке работ,\n"
+        "  kubriva-gui.settings.json (worksDir = папка работ),\n"
+        "  kubriva-mcp.json — универсальный MCP-конфиг (блоки mcpServers и mcp) в папке установки и в папке работ,\n"
         "  mcp_servers.json (mcp-client / Claude Desktop / Cursor) и opencode.json (OpenCode).\n"
         "Существующие работы *.sfwork.json, чужие файлы и чужие MCP-конфиги не удаляются и не перезаписываются.\n"
-        "Обновления: https://github.com/" SF_UPDATE_REPO "/releases (файл sceneforge-setup.exe в релизе).\n");
+        "Обновления: https://github.com/" SF_UPDATE_REPO "/releases (файл kubriva-setup.exe в релизе).\n");
 }
 
 static bool isHelp(const std::string& a) { return a == "--help" || a == "-h" || a == "help" || a == "/?"; }
@@ -1941,16 +1946,16 @@ int main(int argc, char** argv) {
     } else {
         for (int i = 0; i < argc; i++) args.push_back(argv[i]);
     }
-    // Remove the leftover of a previous self-update ("sceneforge-setup.exe.old" next to this exe).
+    // Remove the leftover of a previous self-update ("kubriva-setup.exe.old" next to this exe).
     {
         std::error_code ec;
         fs::path oldp = fs::u8path(selfExePathUtf8());
-        oldp.replace_filename("sceneforge-setup.exe.old");
+        oldp.replace_filename("kubriva-setup.exe.old");
         if (fs::exists(oldp, ec)) DeleteFileW(oldp.wstring().c_str());
     }
 #else
     for (int i = 0; i < argc; i++) args.push_back(argv[i]);
-    std::fprintf(stderr, "sceneforge-setup is only available on Windows\n");
+    std::fprintf(stderr, "kubriva-setup is only available on Windows\n");
     return 1;
 #endif
 
@@ -1960,13 +1965,13 @@ int main(int argc, char** argv) {
         const std::string& a = args[i];
         auto need = [&](const char* name) -> std::string {
             if (i + 1 >= args.size()) {
-                std::fprintf(stderr, "sceneforge-setup: missing value for %s\n", name);
+                std::fprintf(stderr, "kubriva-setup: missing value for %s\n", name);
                 std::exit(1);
             }
             return args[++i];
         };
         if (isHelp(a)) { printUsage(stdout); return 0; }
-        else if (a == "--version" || a == "-V") { std::printf("SceneForge Setup " SF_VERSION "\n"); return 0; }
+        else if (a == "--version" || a == "-V") { std::printf("Kubriva Setup " SF_VERSION "\n"); return 0; }
         else if (a == "--silent") silent = true;
         else if (a == "--json") jsonOut = true;
         else if (a == "--run") runAfter = true;
@@ -1979,7 +1984,7 @@ int main(int argc, char** argv) {
         else if (a == "--check-update") checkUpdate = true;
         else if (a == "--update") doUpdate = true;
         else {
-            std::fprintf(stderr, "sceneforge-setup: unknown option '%s' (see --help)\n", a.c_str());
+            std::fprintf(stderr, "kubriva-setup: unknown option '%s' (see --help)\n", a.c_str());
             return 1;
         }
     }
@@ -2003,7 +2008,7 @@ int main(int argc, char** argv) {
                 std::printf("Обновлений нет: установлена последняя версия %s.\n", SF_VERSION);
             }
         } else {
-            std::fprintf(stderr, "sceneforge-setup: %s\n", info.error.c_str());
+            std::fprintf(stderr, "kubriva-setup: %s\n", info.error.c_str());
         }
         return info.ok ? 0 : 1;
     }
@@ -2029,7 +2034,7 @@ int main(int argc, char** argv) {
         } else if (trimStr(targetIn).empty()) {
             error = "не указана папка для обновления (используйте --dir <папка> или --existing <папка>)";
         } else if (useExisting && detectEngineFiles(targetIn).empty()) {
-            error = "в папке '" + targetIn + "' не найдены файлы SceneForge (sceneforge.exe, sceneforge-gui.exe, sceneforge-mcp.exe…) — укажите папку с движком или используйте --dir для новой установки";
+            error = "в папке '" + targetIn + "' не найдены файлы Kubriva (kubriva.exe, kubriva-gui.exe, kubriva-mcp.exe…) — укажите папку с движком или используйте --dir для новой установки";
         } else {
             targetAbs = absolutePath(targetIn);
             std::string worksAbs = trimStr(worksArg).empty() ? std::string() : absolutePath(worksArg);
@@ -2042,7 +2047,7 @@ int main(int argc, char** argv) {
                 ok = installDownloadedUpdate(info, updateUrlArg, updateRepoArg, targetAbs, worksAbs, error,
                                              &installReport, &downloaded, log, nullptr);
                 updated = ok;
-                if (ok) log("Готово: SceneForge обновлён до версии " + info.latestVersion + " в " + targetAbs + ".");
+                if (ok) log("Готово: Kubriva обновлён до версии " + info.latestVersion + " в " + targetAbs + ".");
             }
         }
         if (jsonOut) {
@@ -2060,12 +2065,12 @@ int main(int argc, char** argv) {
             std::fwrite(s.data(), 1, s.size(), stdout);
             std::fflush(stdout);
         } else if (!ok) {
-            std::fprintf(stderr, "sceneforge-setup: ошибка: %s\n", error.c_str());
+            std::fprintf(stderr, "kubriva-setup: ошибка: %s\n", error.c_str());
         }
         if (ok && updated && runAfter) {
             std::string lerr;
             if (!launchGui(targetAbs, lerr)) {
-                std::fprintf(stderr, "sceneforge-setup: не удалось запустить sceneforge-gui.exe (%s)\n", lerr.c_str());
+                std::fprintf(stderr, "kubriva-setup: не удалось запустить kubriva-gui.exe (%s)\n", lerr.c_str());
                 return 1;
             }
         }
@@ -2077,7 +2082,7 @@ int main(int argc, char** argv) {
         bool useExisting = !trimStr(existingArg).empty();
         std::string targetIn = useExisting ? existingArg : dirArg;
         if (trimStr(targetIn).empty()) {
-            std::fprintf(stderr, "sceneforge-setup: не указана папка установки (используйте --dir <папка> или --existing <папка>)\n");
+            std::fprintf(stderr, "kubriva-setup: не указана папка установки (используйте --dir <папка> или --existing <папка>)\n");
             return 1;
         }
         InstallResult res;
@@ -2085,13 +2090,13 @@ int main(int argc, char** argv) {
         if (useExisting && detectEngineFiles(targetIn).empty()) {
             res.ok = false;
             res.target = targetIn;
-            res.error = "в папке '" + targetIn + "' не найдены файлы SceneForge (sceneforge.exe, sceneforge-gui.exe, sceneforge-mcp.exe…) — укажите папку с движком или используйте --dir для новой установки";
+            res.error = "в папке '" + targetIn + "' не найдены файлы Kubriva (kubriva.exe, kubriva-gui.exe, kubriva-mcp.exe…) — укажите папку с движком или используйте --dir для новой установки";
             if (jsonOut) {
                 std::string j = resultToJson(res).dump(2) + "\n";
                 std::fwrite(j.data(), 1, j.size(), stdout);
                 std::fflush(stdout);
             } else {
-                std::fprintf(stderr, "sceneforge-setup: ошибка: %s\n", res.error.c_str());
+                std::fprintf(stderr, "kubriva-setup: ошибка: %s\n", res.error.c_str());
             }
             return 1;
         }
@@ -2114,12 +2119,12 @@ int main(int argc, char** argv) {
             std::printf("Универсальный MCP-конфиг: %s\n", res.universalConfig.c_str());
             std::printf("Файлов: %d, MCP-конфигов: %d\n", (int)res.files.size(), (int)res.configs.size());
         } else {
-            std::fprintf(stderr, "sceneforge-setup: ошибка: %s\n", res.error.c_str());
+            std::fprintf(stderr, "kubriva-setup: ошибка: %s\n", res.error.c_str());
         }
         if (ok && runAfter) {
             std::string lerr;
             if (!launchGui(res.target, lerr)) {
-                std::fprintf(stderr, "sceneforge-setup: не удалось запустить sceneforge-gui.exe (%s)\n", lerr.c_str());
+                std::fprintf(stderr, "kubriva-setup: не удалось запустить kubriva-gui.exe (%s)\n", lerr.c_str());
                 return 1;
             }
         }
