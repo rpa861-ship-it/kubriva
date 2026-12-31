@@ -127,7 +127,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1
   линкует `comctl32`, `comdlg32`, `winhttp`; собственные `json.cpp`, `png.cpp`, `mcp_client*.cpp`, `mcp_transport.cpp`,
   `mcp_image.cpp`);
 - `sceneforge-setup.exe` — установщик (`-mwindows`; `src\installer.cpp`, `json.cpp`, `mcp_config.cpp`; манифест из
-  `src\setup.manifest`; линкует `comctl32`, `shell32`, `ole32`). `build.ps1` генерирует `build\setup_payload.rc`
+  `src\setup.manifest`; линкует `comctl32`, `shell32`, `ole32`, `winhttp`). `build.ps1` генерирует `build\setup_payload.rc`
   и через `windres` встраивает в exe RCDATA-ресурсы: пять программ, `examples\*.json`, `schema\scene.schema.json`,
   `README.md`, `AGENTS.md` (поэтому установщик автономный — один файл ~11 МБ). Без `windres` собирается вариант
   без встроенных файлов (берёт их рядом с собой).
@@ -168,7 +168,7 @@ $gui = "D:\AI\projects\sceneforge\build\sceneforge-gui.exe"
 
 # --- Headless MCP (для ИИ) ---
 & $mcp --check                              # самопроверка
-& $mcp --list-tools                         # список инструментов (12)
+& $mcp --list-tools                         # список инструментов (13)
 & $mcp --root D:\AI\projects\sceneforge     # stdio MCP-сервер (без окна и OpenGL); папку работ возьмёт из настроек GUI
 & $mcp --root D:\AI\projects\sceneforge --works D:\AI\my_works   # явная папка работ
 
