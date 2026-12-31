@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "name": "animation",
+  "render": {
+    "width": 800, "height": 600, "ssaa": 2, "shadows": true,
+    "background": { "top": "#141c2e", "bottom": "#05070c" }
+  },
+  "camera": { "fov": 42 },
+  "lights": [
+    { "id": "sun", "type": "directional", "direction": [-0.9, -1.0, 0.35], "color": "#fff4e0", "intensity": 2.4, "shadow": true },
+    { "id": "accent", "type": "point", "position": [2.2, 2.2, 1.5], "color": "#ff8a3d", "intensity": 14, "range": 14 }
+  ],
+  "nodes": [
+    { "id": "ground", "mesh": { "type": "plane", "size": 400 }, "material": { "color": "#2a303c", "roughness": 0.9 } },
+    { "id": "ball", "position": [-2.5, 0.5, 0], "mesh": { "type": "sphere", "radius": 0.5, "segments": 48, "rings": 24 },
+      "material": { "color": "#4da3ff", "roughness": 0.25, "metallic": 0.15 } },
+    { "id": "box", "position": [2.5, 0.5, 0], "mesh": { "type": "box", "size": 1 },
+      "material": { "color": "#ff5e5e", "roughness": 0.4 } }
+  ],
+  "animations": {
+    "clips": {
+      "bounce": {
+        "duration": 1.0, "loop": "loop",
+        "tracks": [
+          { "node": "ball", "property": "position", "keys": [
+              [0, [-2.5, 0.5, 0], "easeOutQuad"],
+              [0.4, [-2.5, 2.2, 0], "easeInQuad"],
+              [0.8, [-2.5, 0.5, 0], "easeOutQuad"],
+              [1.0, [-2.5, 0.5, 0]]
+          ], "easing": "linear" },
+          { "node": "ball", "property": "scale", "keys": [
+              [0, [1.15, 0.8, 1.15]], [0.08, [0.92, 1.12, 0.92]], [0.4, [1, 1, 1]], [0.8, [1.15, 0.8, 1.15]], [1.0, [1.15, 0.8, 1.15]]
+          ] }
+        ]
+      },
+      "spincube": {
+        "duration": 2.0, "loop": "loop",
+        "tracks": [
+          { "node": "box", "property": "rotation", "keys": [[0, [0, 0, 0]], [2, [0, 360, 0]]] }
+        ]
+      }
+    },
+    "autoplay": "bounce",
+    "timeline": [
+      { "at": 4.0, "action": "crossfade", "clip": "spincube", "duration": 0.6 }
+    ]
+  }
+}

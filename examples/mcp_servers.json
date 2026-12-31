@@ -1,0 +1,25 @@
+{
+  "mcpServers": {
+    "sceneforge": {
+      "url": "https://<туннель>.app.lhr.life/<токен>/mcp",
+      "timeout": 120
+    },
+    "sceneforge-local": {
+      "command": "D:\\AI\\projects\\sceneforge\\build\\sceneforge-mcp.exe",
+      "args": ["--root", "D:\\AI\\projects\\sceneforge"],
+      "cwd": "D:\\AI\\projects\\sceneforge",
+      "env": {
+        "SCENEFORGE_ROOT": "D:\\AI\\projects\\sceneforge"
+      },
+      "timeout": 120
+    },
+    "remote-with-token": {
+      "url": "http://127.0.0.1:8787/<токен>/mcp",
+      "token": "your-bearer-token",
+      "headers": {
+        "X-Client": "mcp-client"
+      },
+      "enabled": false
+    }
+  }
+}

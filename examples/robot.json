@@ -1,0 +1,218 @@
+{
+  "version": 1,
+  "name": "robot_guard",
+  "description": "Персонаж-робот целиком из примитивов: своя иерархия, цвета материалов, свет и три анимационных клипа с таймлайном.",
+  "render": {
+    "width": 960,
+    "height": 720,
+    "ssaa": 2,
+    "shadows": true,
+    "exposure": 1.0,
+    "background": { "top": "#2b3a67", "bottom": "#070a12" },
+    "ambient": { "color": "#8ea4ff", "intensity": 0.26 }
+  },
+  "camera": { "position": [3.7, 3.6, 3.85], "target": [0, 1.35, 0], "fov": 36 },
+  "lights": [
+    { "id": "key",  "type": "directional", "direction": [-0.65, -1.0, -0.55], "color": "#fff1dc", "intensity": 2.9, "shadow": true },
+    { "id": "rim",  "type": "directional", "direction": [0.55, -0.35, 0.85],   "color": "#6f9dff", "intensity": 1.9, "shadow": false },
+    { "id": "warm", "type": "point", "position": [-2.3, 1.8, 1.8],  "color": "#ff9a4d", "intensity": 14, "range": 11 },
+    { "id": "cool", "type": "point", "position": [2.2, 1.2, -1.9],  "color": "#4dd2ff", "intensity": 11, "range": 10 }
+  ],
+  "nodes": [
+    { "id": "ground", "mesh": { "type": "plane", "size": 400 },
+      "material": { "color": "#1a2030", "roughness": 0.85, "metallic": 0.1 } },
+
+    { "id": "platform", "position": [0, 0.06, 0],
+      "mesh": { "type": "cylinder", "radius": 1.55, "height": 0.12, "segments": 72 },
+      "material": { "color": "#2a3142", "roughness": 0.35, "metallic": 0.4 } },
+
+    { "id": "platform_ring", "position": [0, 0.125, 0],
+      "mesh": { "type": "torus", "radius": 1.38, "tube": 0.025, "segments": 80, "tubeSegments": 12 },
+      "material": { "color": "#38bdf8", "emissive": "#0ea5e9", "roughness": 0.3, "metallic": 0.2 } },
+
+    { "id": "robot", "position": [0, 0.12, 0],
+      "children": [
+        { "id": "leg_l", "position": [-0.24, 0.62, 0],
+          "children": [
+            { "id": "leg_l_shin", "position": [0, -0.3, 0], "mesh": { "type": "box", "size": [0.22, 0.6, 0.26] },
+              "material": { "color": "#33415c", "roughness": 0.4, "metallic": 0.55 } },
+            { "id": "leg_l_foot", "position": [0, -0.55, 0.07], "mesh": { "type": "box", "size": [0.27, 0.14, 0.44] },
+              "material": { "color": "#f59e0b", "roughness": 0.35, "metallic": 0.25 } }
+          ] },
+        { "id": "leg_r", "position": [0.24, 0.62, 0],
+          "children": [
+            { "id": "leg_r_shin", "position": [0, -0.3, 0], "mesh": { "type": "box", "size": [0.22, 0.6, 0.26] },
+              "material": { "color": "#33415c", "roughness": 0.4, "metallic": 0.55 } },
+            { "id": "leg_r_foot", "position": [0, -0.55, 0.07], "mesh": { "type": "box", "size": [0.27, 0.14, 0.44] },
+              "material": { "color": "#f59e0b", "roughness": 0.35, "metallic": 0.25 } }
+          ] },
+
+        { "id": "torso", "position": [0, 1.07, 0], "mesh": { "type": "box", "size": [0.86, 0.86, 0.52] },
+          "material": { "color": "#3b82f6", "roughness": 0.32, "metallic": 0.45 } },
+        { "id": "belt", "position": [0, 0.72, 0], "mesh": { "type": "box", "size": [0.9, 0.13, 0.56] },
+          "material": { "color": "#1e293b", "roughness": 0.45, "metallic": 0.3 } },
+        { "id": "belt_buckle", "position": [0, 0.72, 0.285], "mesh": { "type": "box", "size": [0.2, 0.13, 0.04] },
+          "material": { "color": "#fbbf24", "roughness": 0.25, "metallic": 0.85 } },
+        { "id": "chest_ring", "position": [0, 1.16, 0.262], "rotation": [90, 0, 0],
+          "mesh": { "type": "torus", "radius": 0.17, "tube": 0.035, "segments": 40, "tubeSegments": 12 },
+          "material": { "color": "#cbd5e1", "roughness": 0.25, "metallic": 0.85 } },
+        { "id": "chest_core", "position": [0, 1.16, 0.27], "mesh": { "type": "sphere", "radius": 0.105, "segments": 28, "rings": 14 },
+          "material": { "color": "#67e8f9", "emissive": "#00c8ff", "roughness": 0.2, "metallic": 0.0 } },
+
+        { "id": "head_pivot", "position": [0, 1.5, 0], "rotation": [0, 0, 0],
+          "children": [
+            { "id": "neck", "position": [0, 0.02, 0], "mesh": { "type": "cylinder", "radius": 0.13, "height": 0.14, "segments": 24 },
+              "material": { "color": "#475569", "roughness": 0.4, "metallic": 0.6 } },
+            { "id": "head", "position": [0, 0.3, 0], "mesh": { "type": "box", "size": [0.64, 0.5, 0.5] },
+              "material": { "color": "#e2e8f0", "roughness": 0.3, "metallic": 0.1 } },
+            { "id": "ear_l", "position": [-0.36, 0.3, 0], "mesh": { "type": "cylinder", "radius": 0.1, "height": 0.1, "segments": 20 },
+              "rotation": [0, 0, 90], "material": { "color": "#f59e0b", "roughness": 0.35, "metallic": 0.35 } },
+            { "id": "ear_r", "position": [0.36, 0.3, 0], "mesh": { "type": "cylinder", "radius": 0.1, "height": 0.1, "segments": 20 },
+              "rotation": [0, 0, 90], "material": { "color": "#f59e0b", "roughness": 0.35, "metallic": 0.35 } },
+            { "id": "visor", "position": [0, 0.32, 0.245], "mesh": { "type": "box", "size": [0.52, 0.2, 0.06] },
+              "material": { "color": "#0b1220", "roughness": 0.12, "metallic": 0.5 } },
+            { "id": "eye_l", "position": [-0.14, 0.32, 0.275], "mesh": { "type": "sphere", "radius": 0.055, "segments": 20, "rings": 10 },
+              "material": { "color": "#a5f3fc", "emissive": "#00e5ff", "roughness": 0.2 } },
+            { "id": "eye_r", "position": [0.14, 0.32, 0.275], "mesh": { "type": "sphere", "radius": 0.055, "segments": 20, "rings": 10 },
+              "material": { "color": "#a5f3fc", "emissive": "#00e5ff", "roughness": 0.2 } },
+            { "id": "antenna_stem", "position": [0, 0.67, 0], "mesh": { "type": "cylinder", "radius": 0.024, "height": 0.28, "segments": 12 },
+              "material": { "color": "#94a3b8", "roughness": 0.3, "metallic": 0.8 } },
+            { "id": "antenna_bulb", "position": [0, 0.85, 0], "mesh": { "type": "sphere", "radius": 0.075, "segments": 24, "rings": 12 },
+              "material": { "color": "#fecdd3", "emissive": "#ff2d55", "roughness": 0.2 } }
+          ] },
+
+        { "id": "arm_l_pivot", "position": [-0.57, 1.36, 0], "rotation": [0, 0, 0],
+          "children": [
+            { "id": "arm_l_shoulder", "position": [0, 0, 0], "mesh": { "type": "sphere", "radius": 0.16, "segments": 24, "rings": 12 },
+              "material": { "color": "#f59e0b", "roughness": 0.32, "metallic": 0.35 } },
+            { "id": "arm_l", "position": [0, -0.46, 0], "mesh": { "type": "capsule", "radius": 0.1, "height": 0.74, "segments": 20, "capSegments": 6 },
+              "material": { "color": "#3b82f6", "roughness": 0.3, "metallic": 0.5 } },
+            { "id": "hand_l", "position": [0, -0.88, 0], "mesh": { "type": "sphere", "radius": 0.135, "segments": 24, "rings": 12 },
+              "material": { "color": "#e2e8f0", "roughness": 0.35, "metallic": 0.1 } }
+          ] },
+        { "id": "arm_r_pivot", "position": [0.57, 1.36, 0], "rotation": [0, 0, 0],
+          "children": [
+            { "id": "arm_r_shoulder", "position": [0, 0, 0], "mesh": { "type": "sphere", "radius": 0.16, "segments": 24, "rings": 12 },
+              "material": { "color": "#f59e0b", "roughness": 0.32, "metallic": 0.35 } },
+            { "id": "arm_r", "position": [0, -0.46, 0], "mesh": { "type": "capsule", "radius": 0.1, "height": 0.74, "segments": 20, "capSegments": 6 },
+              "material": { "color": "#3b82f6", "roughness": 0.3, "metallic": 0.5 } },
+            { "id": "hand_r", "position": [0, -0.88, 0], "mesh": { "type": "sphere", "radius": 0.135, "segments": 24, "rings": 12 },
+              "material": { "color": "#e2e8f0", "roughness": 0.35, "metallic": 0.1 } }
+          ] }
+      ] }
+  ],
+  "animations": {
+    "clips": {
+      "idle": {
+        "duration": 4.0,
+        "loop": "loop",
+        "tracks": [
+          { "node": "head_pivot", "property": "rotation", "keys": [
+            [0, [0, -14, 0], "easeInOutSine"],
+            [1.0, [0, 0, 0], "easeInOutSine"],
+            [2.0, [0, 14, 0], "easeInOutSine"],
+            [3.0, [0, 0, 0], "easeInOutSine"],
+            [4.0, [0, -14, 0]]
+          ] },
+          { "node": "arm_l_pivot", "property": "rotation", "keys": [
+            [0, [0, 0, -10], "easeInOutSine"],
+            [2.0, [0, 0, -16], "easeInOutSine"],
+            [4.0, [0, 0, -10]]
+          ] },
+          { "node": "arm_r_pivot", "property": "rotation", "keys": [
+            [0, [0, 0, 10], "easeInOutSine"],
+            [2.0, [0, 0, 16], "easeInOutSine"],
+            [4.0, [0, 0, 10]]
+          ] },
+          { "node": "antenna_bulb", "property": "emissive", "keys": [
+            [0, "#ff2d55", "easeInOutSine"],
+            [1.0, "#ffb347", "easeInOutSine"],
+            [2.0, "#ff2d55", "easeInOutSine"],
+            [3.0, "#ffb347", "easeInOutSine"],
+            [4.0, "#ff2d55"]
+          ] },
+          { "node": "chest_core", "property": "emissive", "keys": [
+            [0, "#00c8ff", "easeInOutSine"],
+            [2.0, "#7c5cff", "easeInOutSine"],
+            [4.0, "#00c8ff"]
+          ] },
+          { "node": "platform_ring", "property": "emissive", "keys": [
+            [0, "#0284c7", "easeInOutSine"],
+            [2.0, "#38bdf8", "easeInOutSine"],
+            [4.0, "#0284c7"]
+          ] },
+          { "node": "warm", "property": "intensity", "keys": [
+            [0, 14, "easeInOutSine"],
+            [2.0, 19, "easeInOutSine"],
+            [4.0, 14]
+          ] }
+        ]
+      },
+      "wave": {
+        "duration": 2.4,
+        "loop": "once",
+        "tracks": [
+          { "node": "arm_r_pivot", "property": "rotation", "keys": [
+            [0, [0, 0, 12], "easeOutBack"],
+            [0.45, [0, 0, 128], "easeInOutSine"],
+            [0.75, [0, 0, 150], "easeInOutSine"],
+            [1.05, [0, 0, 112], "easeInOutSine"],
+            [1.35, [0, 0, 150], "easeInOutSine"],
+            [1.65, [0, 0, 112], "easeInOutSine"],
+            [1.95, [0, 0, 146], "easeInOutSine"],
+            [2.4, [0, 0, 12]]
+          ] },
+          { "node": "head_pivot", "property": "rotation", "keys": [
+            [0, [0, 0, 0], "easeInOutSine"],
+            [0.6, [0, -8, 9], "easeInOutSine"],
+            [2.0, [0, -8, 9], "easeInOutSine"],
+            [2.4, [0, 0, 0]]
+          ] },
+          { "node": "eye_l", "property": "emissive", "keys": [
+            [0, "#00e5ff"], [0.45, "#7dffb0", "easeInOutSine"], [1.2, "#7dffb0", "easeInOutSine"], [1.6, "#00e5ff"]
+          ] }
+        ]
+      },
+      "jump": {
+        "duration": 1.2,
+        "loop": "once",
+        "tracks": [
+          { "node": "robot", "property": "position", "keys": [
+            [0, [0, 0.12, 0], "easeOutQuad"],
+            [0.42, [0, 0.78, 0], "easeInQuad"],
+            [0.82, [0, 0.12, 0], "easeOutBounce"],
+            [1.2, [0, 0.12, 0]]
+          ] },
+          { "node": "robot", "property": "scale", "keys": [
+            [0, [1.06, 0.9, 1.06], "easeOutQuad"],
+            [0.18, [0.94, 1.1, 0.94], "easeInOutSine"],
+            [0.62, 1, "easeOutBounce"],
+            [0.92, [1.08, 0.88, 1.08], "easeOutBack"],
+            [1.2, 1]
+          ] },
+          { "node": "arm_l_pivot", "property": "rotation", "keys": [
+            [0, [0, 0, -10], "easeOutBack"],
+            [0.35, [0, 0, -128], "easeInQuad"],
+            [0.82, [0, 0, -16], "easeOutBack"],
+            [1.2, [0, 0, -10]]
+          ] },
+          { "node": "arm_r_pivot", "property": "rotation", "keys": [
+            [0, [0, 0, 10], "easeOutBack"],
+            [0.35, [0, 0, 128], "easeInQuad"],
+            [0.82, [0, 0, 16], "easeOutBack"],
+            [1.2, [0, 0, 10]]
+          ] },
+          { "node": "antenna_bulb", "property": "emissive", "keys": [
+            [0, "#ff2d55"], [0.42, "#ffd166", "easeInOutSine"], [0.9, "#ff2d55"]
+          ] }
+        ]
+      }
+    },
+    "autoplay": "idle",
+    "timeline": [
+      { "at": 2.0, "action": "crossfade", "clip": "wave", "duration": 0.3 },
+      { "at": 5.0, "action": "crossfade", "clip": "jump", "duration": 0.25 },
+      { "at": 6.6, "action": "crossfade", "clip": "idle", "duration": 0.4 }
+    ]
+  }
+}

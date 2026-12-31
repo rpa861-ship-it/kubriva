@@ -1,0 +1,436 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sceneforge.local/schema/scene.schema.json",
+  "title": "SceneForge scene (version 1)",
+  "description": "Декларативное описание 3D-сцены для движка SceneForge. Все поля опциональны, кроме указанных как required. Служебные ключи, начинающиеся с '$' или '_', а также 'description', 'comment', 'title' игнорируются загрузчиком и могут использоваться для комментариев. Полное руководство: AGENTS.md / sceneforge_docs в MCP.",
+  "type": "object",
+  "additionalProperties": false,
+  "patternProperties": {
+    "^[$_]": {},
+    "^(description|comment|title)$": { "type": "string" }
+  },
+  "properties": {
+    "version": { "const": 1, "description": "Версия формата сцены (сейчас только 1)." },
+    "name": { "type": "string", "description": "Имя сцены (для логов и UI)." },
+    "render": { "$ref": "#/$defs/render" },
+    "camera": { "$ref": "#/$defs/camera" },
+    "lights": { "type": "array", "items": { "$ref": "#/$defs/topLight" }, "description": "Сокращённая запись источников света: каждый элемент превращается в узел." },
+    "nodes": { "type": "array", "items": { "$ref": "#/$defs/node" } },
+    "animations": { "$ref": "#/$defs/animations" }
+  },
+
+  "$defs": {
+    "color": {
+      "description": "Цвет в sRGB: \"#rrggbb\", \"#rgb\", имя (red, orange, gold, skyblue, teal, ...), число 0..1 (оттенки серого) или [r,g,b] в 0..1.",
+      "oneOf": [
+        { "type": "string" },
+        { "type": "number", "minimum": 0, "maximum": 1 },
+        {
+          "type": "array",
+          "prefixItems": [
+            { "type": "number", "minimum": 0, "maximum": 1 },
+            { "type": "number", "minimum": 0, "maximum": 1 },
+            { "type": "number", "minimum": 0, "maximum": 1 }
+          ],
+          "minItems": 3,
+          "maxItems": 3,
+          "items": false
+        }
+      ]
+    },
+    "vec3": {
+      "type": "array",
+      "prefixItems": [{ "type": "number" }, { "type": "number" }, { "type": "number" }],
+      "minItems": 3,
+      "maxItems": 3,
+      "items": false
+    },
+    "vec4": {
+      "type": "array",
+      "prefixItems": [{ "type": "number" }, { "type": "number" }, { "type": "number" }, { "type": "number" }],
+      "minItems": 4,
+      "maxItems": 4,
+      "items": false
+    },
+    "scale": {
+      "oneOf": [
+        { "type": "number", "exclusiveMinimum": 0 },
+        { "$ref": "#/$defs/vec3" }
+      ]
+    },
+
+    "render": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Настройки рендера. Значения по умолчанию: width=800, height=600, background=\"#0d1018\", ssaa=2, shadows=true, ambient=#ffffff*0.22, exposure=1.0, environment=true, envIntensity=1.0.",
+      "properties": {
+        "width": { "type": "integer", "minimum": 16, "maximum": 4096, "default": 800 },
+        "height": { "type": "integer", "minimum": 16, "maximum": 4096, "default": 600 },
+        "background": {
+          "description": "Цвет фона или вертикальный градиент { top, bottom }.",
+          "oneOf": [
+            { "$ref": "#/$defs/color" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": { "top": { "$ref": "#/$defs/color" }, "bottom": { "$ref": "#/$defs/color" } }
+            }
+          ]
+        },
+        "ssaa": { "type": "integer", "minimum": 1, "maximum": 4, "default": 2, "description": "Суперсэмплинг (1 = быстро, 2 = баланс, 3-4 = качество; дороже в N^2 раз)." },
+        "shadows": { "type": "boolean", "default": true, "description": "Тени от источников с shadow=true (до 4 теневых источников: directional, spot, point; directional — 1536² PCF, spot — 1024², point — cube 6×512²)." },
+        "ambient": {
+          "description": "Фоновый свет: цвет (intensity остаётся 0.22) или { color, intensity }.",
+          "oneOf": [
+            { "$ref": "#/$defs/color" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "color": { "$ref": "#/$defs/color" },
+                "intensity": { "type": "number", "minimum": 0, "maximum": 10, "default": 0.22 }
+              }
+            }
+          ]
+        },
+        "exposure": { "type": "number", "minimum": 0.02, "maximum": 20, "default": 1.0, "description": "Экспозиция до ACES-тонмаппинга." },
+        "environment": { "type": "boolean", "default": true, "description": "Аналитическое студийное окружение (IBL-lite): отражения и мягкий рассеянный свет для металлов и PBR-материалов. false — только прямые источники + ambient." },
+        "envIntensity": { "type": "number", "minimum": 0, "maximum": 10, "default": 1.0, "description": "Яркость окружения (0 отключает вклад окружения)." }
+      }
+    },
+
+    "camera": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Камера. Если 'position' не задана — автоматическое кадрирование сцены (игнорирует плоскости-полы).",
+      "properties": {
+        "position": { "$ref": "#/$defs/vec3", "description": "Позиция камеры в мире. Если не задана — авто-кадрирование." },
+        "target": { "$ref": "#/$defs/vec3", "description": "Точка взгляда. По умолчанию — центр сцены." },
+        "up": { "$ref": "#/$defs/vec3", "default": [0, 1, 0] },
+        "fov": { "type": "number", "minimum": 1, "maximum": 179, "default": 45, "description": "Вертикальный угол обзора в градусах." },
+        "near": { "type": "number", "exclusiveMinimum": 0, "description": "Ближняя плоскость отсечения (по умолчанию подбирается автоматически)." },
+        "far": { "type": "number", "exclusiveMinimum": 0, "description": "Дальняя плоскость отсечения (по умолчанию подбирается автоматически)." }
+      }
+    },
+
+    "topLight": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "description": "Источник света верхнего уровня (создаёт узел с указанным id, по умолчанию light_N).",
+      "properties": {
+        "id": { "type": "string", "description": "id создаваемого узла (нужен для анимации intensity/color)." },
+        "type": { "enum": ["point", "directional", "spot"] },
+        "color": { "$ref": "#/$defs/color", "default": "#ffffff" },
+        "intensity": { "type": "number", "minimum": 0, "maximum": 1000, "default": 1 },
+        "shadow": { "type": "boolean", "default": false, "description": "Отбрасывать тени (directional/spot — 2D shadow map, point — cube shadow map). В кадре до 4 теневых источников; в GL-превью — только первый directional/spot." },
+        "range": { "type": "number", "minimum": 0, "description": "Только для point и spot: радиус затухания (0 = без ограничения)." },
+        "direction": { "$ref": "#/$defs/vec3", "default": [0, -1, 0], "description": "Только для directional и spot: направление распространения света (ось конуса у spot)." },
+        "angle": { "type": "number", "minimum": 1, "maximum": 90, "default": 45, "description": "Только для spot: полуугол раскрытия конуса в градусах (1..90)." },
+        "penumbra": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.25, "description": "Только для spot: мягкость края конуса (0 — резкая граница, 1 — плавное затухание от оси)." },
+        "position": { "$ref": "#/$defs/vec3", "default": [0, 3, 0], "description": "Только для point и spot: позиция в мире." }
+      }
+    },
+
+    "nodeLight": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "description": "Источник света на узле. Позиция point/spot-света берётся из position узла, направление spot вращается вместе с узлом.",
+      "properties": {
+        "type": { "enum": ["point", "directional", "spot"] },
+        "color": { "$ref": "#/$defs/color", "default": "#ffffff" },
+        "intensity": { "type": "number", "minimum": 0, "maximum": 1000, "default": 1 },
+        "shadow": { "type": "boolean", "default": false },
+        "range": { "type": "number", "minimum": 0, "description": "Только для point и spot." },
+        "direction": { "$ref": "#/$defs/vec3", "default": [0, -1, 0], "description": "directional — направление в мире; spot — локальное направление (вращается вместе с узлом)." },
+        "angle": { "type": "number", "minimum": 1, "maximum": 90, "default": 45, "description": "Только для spot: полуугол конуса в градусах." },
+        "penumbra": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.25, "description": "Только для spot: мягкость края конуса." }
+      }
+    },
+
+    "material": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "PBR-материал (GGX-спекуляр, Schlick Fresnel, окружение IBL-lite). По умолчанию: color=#cccccc, emissive=#000000, metallic=0, roughness=0.6, opacity=1, doubleSided=false (true для plane). Для металлов: metallic 0.85..1.0, roughness 0.12..0.35, цвет — оттенок металла (сталь #b8bcc4, латунь #c9a24a, воронёная сталь #3a3d44).",
+      "properties": {
+        "color": { "$ref": "#/$defs/color", "description": "Базовый цвет (sRGB)." },
+        "emissive": { "$ref": "#/$defs/color", "description": "Собственное свечение (не освещается, не отбрасывает свет)." },
+        "metallic": { "type": "number", "minimum": 0, "maximum": 1 },
+        "roughness": { "type": "number", "minimum": 0.02, "maximum": 1 },
+        "opacity": { "type": "number", "minimum": 0, "maximum": 1, "description": "Меньше 1 — полупрозрачный материал (альфа-смешивание)." },
+        "doubleSided": { "type": "boolean" }
+      }
+    },
+
+    "mesh": {
+      "description": "Процедурный меш: строка с типом (\"box\") или объект с параметрами. Примитивы (box..capsule) и процедурные тела (extrude, lathe, sweep, helix) для детализированного моделирования.",
+      "oneOf": [
+        { "enum": ["box", "sphere", "plane", "cylinder", "cone", "torus", "capsule", "extrude", "lathe", "sweep", "helix"] },
+        { "$ref": "#/$defs/meshBox" },
+        { "$ref": "#/$defs/meshSphere" },
+        { "$ref": "#/$defs/meshPlane" },
+        { "$ref": "#/$defs/meshCylinder" },
+        { "$ref": "#/$defs/meshCone" },
+        { "$ref": "#/$defs/meshTorus" },
+        { "$ref": "#/$defs/meshCapsule" },
+        { "$ref": "#/$defs/meshExtrude" },
+        { "$ref": "#/$defs/meshLathe" },
+        { "$ref": "#/$defs/meshSweep" },
+        { "$ref": "#/$defs/meshHelix" }
+      ]
+    },
+    "meshBox": {
+      "type": "object", "additionalProperties": false, "required": ["type"],
+      "description": "Параллелепипед с центром в начале координат.",
+      "properties": {
+        "type": { "const": "box" },
+        "size": { "oneOf": [{ "type": "number", "exclusiveMinimum": 0 }, { "$ref": "#/$defs/vec3" }], "default": 1 }
+      }
+    },
+    "meshSphere": {
+      "type": "object", "additionalProperties": false, "required": ["type"],
+      "properties": {
+        "type": { "const": "sphere" },
+        "radius": { "type": "number", "exclusiveMinimum": 0, "default": 0.5 },
+        "segments": { "type": "integer", "minimum": 3, "maximum": 512, "default": 32 },
+        "rings": { "type": "integer", "minimum": 2, "maximum": 512, "default": 16 }
+      }
+    },
+    "meshPlane": {
+      "type": "object", "additionalProperties": false, "required": ["type"],
+      "description": "Горизонтальная плоскость XZ с нормалью +Y (двусторонняя; не учитывается авто-камерой).",
+      "properties": {
+        "type": { "const": "plane" },
+        "size": {
+          "oneOf": [
+            { "type": "number", "exclusiveMinimum": 0 },
+            { "type": "array", "prefixItems": [{ "type": "number", "exclusiveMinimum": 0 }, { "type": "number", "exclusiveMinimum": 0 }], "minItems": 2, "maxItems": 2, "items": false }
+          ],
+          "default": 1
+        }
+      }
+    },
+    "meshCylinder": {
+      "type": "object", "additionalProperties": false, "required": ["type"],
+      "description": "Цилиндр/усечённый конус с осью Y. radius задаёт оба радиуса; radiusTop/radiusBottom переопределяют.",
+      "properties": {
+        "type": { "const": "cylinder" },
+        "radius": { "type": "number", "minimum": 0, "default": 0.5 },
+        "radiusTop": { "type": "number", "minimum": 0 },
+        "radiusBottom": { "type": "number", "minimum": 0 },
+        "height": { "type": "number", "exclusiveMinimum": 0, "default": 1 },
+        "segments": { "type": "integer", "minimum": 3, "maximum": 512, "default": 32 },
+        "caps": { "type": "boolean", "default": true }
+      }
+    },
+    "meshCone": {
+      "type": "object", "additionalProperties": false, "required": ["type"],
+      "properties": {
+        "type": { "const": "cone" },
+        "radius": { "type": "number", "exclusiveMinimum": 0, "default": 0.5 },
+        "height": { "type": "number", "exclusiveMinimum": 0, "default": 1 },
+        "segments": { "type": "integer", "minimum": 3, "maximum": 512, "default": 32 }
+      }
+    },
+    "meshTorus": {
+      "type": "object", "additionalProperties": false, "required": ["type"],
+      "description": "Тор, лежащий в плоскости XZ (ось Y).",
+      "properties": {
+        "type": { "const": "torus" },
+        "radius": { "type": "number", "exclusiveMinimum": 0, "default": 1 },
+        "tube": { "type": "number", "exclusiveMinimum": 0, "default": 0.3 },
+        "segments": { "type": "integer", "minimum": 3, "maximum": 256, "default": 32 },
+        "tubeSegments": { "type": "integer", "minimum": 3, "maximum": 256, "default": 16 }
+      }
+    },
+    "meshCapsule": {
+      "type": "object", "additionalProperties": false, "required": ["type"],
+      "description": "Капсула вдоль Y. height — полная высота (>= 2*radius; меньшее значение поднимается до 2*radius с предупреждением).",
+      "properties": {
+        "type": { "const": "capsule" },
+        "radius": { "type": "number", "exclusiveMinimum": 0, "default": 0.3 },
+        "height": { "type": "number", "exclusiveMinimum": 0, "default": 1.6 },
+        "segments": { "type": "integer", "minimum": 3, "maximum": 256, "default": 24 },
+        "capSegments": { "type": "integer", "minimum": 1, "maximum": 64, "default": 8 }
+      }
+    },
+
+    "meshExtrude": {
+      "type": "object", "additionalProperties": false, "required": ["type", "points"],
+      "description": "Выдавливание 2D-полигона (плоскость XY, ось выдавливания Z, центрировано по z=0). Подходит для пластин, кронштейнов, рукоятей, затворов, скоб, магазинов. Отверстия должны лежать внутри внешнего контура и не пересекаться.",
+      "properties": {
+        "type": { "const": "extrude" },
+        "points": { "type": "array", "minItems": 3, "maxItems": 2048, "items": { "$ref": "#/$defs/vec2" }, "description": "Внешний контур [[x,y],...] (порядок обхода любой — исправляется автоматически; самопересечения запрещены)." },
+        "holes": { "type": "array", "maxItems": 64, "items": { "type": "array", "minItems": 3, "maxItems": 2048, "items": { "$ref": "#/$defs/vec2" } }, "description": "Отверстия: массив полигонов [[ [x,y], ... ], ...]." },
+        "depth": { "type": "number", "exclusiveMinimum": 0, "maximum": 100000, "default": 1, "description": "Толщина по Z." },
+        "bevel": { "type": "number", "minimum": 0, "maximum": 100000, "default": 0, "description": "Фаска (chamfer) по передней/задней кромке; слишком большая автоматически ограничивается." }
+      }
+    },
+    "meshLathe": {
+      "type": "object", "additionalProperties": false, "required": ["type", "profile"],
+      "description": "Тело вращения профиля [[r,y],...] вокруг оси Y (r >= 0). Подходит для стволов, патронов, дульных тормозов, колб, рукоятей, декоративных наверший. Замкнутый профиль даёт сплошное тело (включая внутренние полости).",
+      "properties": {
+        "type": { "const": "lathe" },
+        "profile": { "type": "array", "minItems": 2, "maxItems": 1024, "items": { "$ref": "#/$defs/vec2" }, "description": "Профиль [[r,y],...]; r — радиус, y — высота вдоль оси Y." },
+        "segments": { "type": "integer", "minimum": 3, "maximum": 256, "default": 32 },
+        "smooth": { "type": "boolean", "default": true, "description": "Сглаженные нормали вдоль профиля (false — гранёный вид)." }
+      }
+    },
+    "meshSweep": {
+      "type": "object", "additionalProperties": false, "required": ["type", "points"],
+      "description": "Труба/провод: круг постоянного радиуса вдоль 3D-полилинии (параллельный перенос рамки). Спусковые скобы, пружины, провода, ручки, перила.",
+      "properties": {
+        "type": { "const": "sweep" },
+        "points": { "type": "array", "minItems": 2, "maxItems": 4096, "items": { "$ref": "#/$defs/vec3" }, "description": "Точки траектории [[x,y,z],...]." },
+        "radius": { "type": "number", "exclusiveMinimum": 0, "maximum": 10000, "default": 0.1 },
+        "segments": { "type": "integer", "minimum": 3, "maximum": 128, "default": 16, "description": "Сегментов по окружности сечения." },
+        "closed": { "type": "boolean", "default": false, "description": "Замкнутая траектория (кольцо)." },
+        "caps": { "type": "boolean", "default": true, "description": "Торцы для незамкнутой траектории." }
+      }
+    },
+    "meshHelix": {
+      "type": "object", "additionalProperties": false, "required": ["type"],
+      "description": "Винтовая пружина вдоль оси Y (центр по Y=0): цилиндрическая спираль с круглым сечением провода.",
+      "properties": {
+        "type": { "const": "helix" },
+        "radius": { "type": "number", "exclusiveMinimum": 0, "maximum": 10000, "default": 0.3, "description": "Радиус спирали (по осям витков)." },
+        "tube": { "type": "number", "exclusiveMinimum": 0, "maximum": 10000, "default": 0.04, "description": "Радиус провода." },
+        "height": { "type": "number", "exclusiveMinimum": 0, "maximum": 10000, "default": 1 },
+        "coils": { "type": "number", "minimum": 0.05, "maximum": 500, "default": 6 },
+        "segments": { "type": "integer", "minimum": 3, "maximum": 64, "default": 8, "description": "Сегментов по окружности провода." },
+        "pointsPerCoil": { "type": "integer", "minimum": 4, "maximum": 128, "default": 16, "description": "Точек спирали на виток (плавность)." }
+      }
+    },
+
+    "gltfRef": {
+      "description": "Вставка внешнего .glb (геометрия, материалы, иерархия; без анимаций). Путь относительно JSON-файла сцены.",
+      "oneOf": [
+        { "type": "string" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["src"],
+          "properties": {
+            "src": { "type": "string" },
+            "position": { "$ref": "#/$defs/vec3" },
+            "rotation": { "$ref": "#/$defs/vec3" },
+            "scale": { "$ref": "#/$defs/scale" }
+          }
+        }
+      ]
+    },
+
+    "node": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Узел сцены (пустой узел = группа/пивот). Может иметь не более одного из mesh / light / gltf и не более одного из rotation / quaternion.",
+      "not": {
+        "anyOf": [
+          { "required": ["mesh", "light"] },
+          { "required": ["mesh", "gltf"] },
+          { "required": ["light", "gltf"] },
+          { "required": ["rotation", "quaternion"] }
+        ]
+      },
+      "properties": {
+        "id": { "oneOf": [{ "type": "string" }, { "type": "number" }], "description": "Уникальный идентификатор. Если не задан — генерируется node_N." },
+        "parent": { "type": "string", "description": "id родителя. Нельзя использовать внутри 'children'." },
+        "children": { "type": "array", "items": { "$ref": "#/$defs/node" } },
+        "position": { "$ref": "#/$defs/vec3", "default": [0, 0, 0] },
+        "rotation": { "$ref": "#/$defs/vec3", "description": "Эйлеровы углы в градусах, порядок XYZ (как в three.js: R = Rx * Ry * Rz)." },
+        "quaternion": { "$ref": "#/$defs/vec4", "description": "Альтернатива rotation: [x,y,z,w]." },
+        "scale": { "$ref": "#/$defs/scale", "default": 1 },
+        "visible": { "type": "boolean", "default": true },
+        "mesh": { "$ref": "#/$defs/mesh" },
+        "material": { "$ref": "#/$defs/material" },
+        "light": { "$ref": "#/$defs/nodeLight" },
+        "gltf": { "$ref": "#/$defs/gltfRef" }
+      }
+    },
+
+    "easing": {
+      "description": "Функция сглаживания сегмента от текущего ключа к следующему (easing задаётся на ключе, либо как значение по умолчанию у трека).",
+      "enum": [
+        "linear", "step",
+        "easeInQuad", "easeOutQuad", "easeInOutQuad",
+        "easeInCubic", "easeOutCubic", "easeInOutCubic",
+        "easeInQuart", "easeOutQuart", "easeInOutQuart",
+        "easeInSine", "easeOutSine", "easeInOutSine",
+        "easeInExpo", "easeOutExpo", "easeInOutExpo",
+        "easeInBack", "easeOutBack", "easeInOutBack",
+        "easeOutBounce", "easeOutElastic"
+      ]
+    },
+    "animKey": {
+      "description": "Ключ анимации: [time, value] / [time, value, easing] или { time, value, easing }. Тип value зависит от property: position/scale — [x,y,z] (scale допускает число), rotation — [x,y,z] градусы или [x,y,z,w] кватернион, color/emissive — цвет, opacity/intensity — число, visible — true/false или 0/1.",
+      "oneOf": [
+        {
+          "type": "array",
+          "prefixItems": [{ "type": "number", "minimum": 0 }, {}],
+          "minItems": 2,
+          "maxItems": 3,
+          "items": false
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["time", "value"],
+          "properties": {
+            "time": { "type": "number", "minimum": 0 },
+            "value": {},
+            "easing": { "$ref": "#/$defs/easing" }
+          }
+        }
+      ]
+    },
+    "track": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["node", "property", "keys"],
+      "properties": {
+        "node": { "type": "string", "description": "id анимируемого узла." },
+        "property": {
+          "enum": ["position", "rotation", "scale", "color", "emissive", "opacity", "intensity", "visible"],
+          "description": "Анимируемое свойство. 'translation' — псевдоним 'position'. color анимирует цвет материала или цвет света; visible (true/false) скрывает/показывает узел и выключает свет (удобно для вспышек выстрела, гильз, деталей)."
+        },
+        "easing": { "$ref": "#/$defs/easing", "default": "linear", "description": "Сглаживание по умолчанию для ключей без собственного easing." },
+        "keys": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/animKey" }, "description": "Ключи; если не отсортированы по времени — сортируются автоматически с предупреждением." }
+      }
+    },
+    "clip": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "duration": { "type": "number", "exclusiveMinimum": 0, "maximum": 86400, "description": "Длительность в секундах. По умолчанию — максимальное время ключа." },
+        "loop": {
+          "default": "loop",
+          "description": "Режим воспроизведения: \"loop\" (или true), \"once\" (или false), \"pingpong\".",
+          "oneOf": [{ "type": "boolean" }, { "enum": ["loop", "once", "pingpong"] }]
+        },
+        "speed": { "type": "number", "minimum": -100, "maximum": 100, "default": 1, "description": "Множитель скорости (отрицательный — реверс)." },
+        "tracks": { "type": "array", "items": { "$ref": "#/$defs/track" } }
+      }
+    },
+    "timelineEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["at"],
+      "properties": {
+        "at": { "type": "number", "minimum": 0, "description": "Момент срабатывания (секунды от начала)." },
+        "action": { "enum": ["play", "crossfade", "stop"], "default": "play", "description": "play — мгновенно переключить клип; crossfade — плавно смешать с текущими (нужен clip и duration); stop — остановить всё." },
+        "clip": { "type": "string", "description": "Имя клипа (обязательно для play и crossfade)." },
+        "duration": { "type": "number", "minimum": 0, "default": 0.3, "description": "Длительность кроссфейда (для crossfade)." }
+      }
+    },
+    "animations": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "clips": { "type": "object", "additionalProperties": { "$ref": "#/$defs/clip" }, "description": "Клипы по имени." },
+        "autoplay": { "type": "string", "description": "Имя клипа, запускаемого с t=0 (до первого события timeline)." },
+        "timeline": { "type": "array", "items": { "$ref": "#/$defs/timelineEvent" }, "description": "Декларативный сценарий воспроизведения клипов." }
+      }
+    }
+  }
+}

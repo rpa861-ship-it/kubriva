@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "name": "basic",
+  "render": {
+    "width": 800, "height": 600, "ssaa": 2, "shadows": true,
+    "background": { "top": "#1b2438", "bottom": "#07090f" }
+  },
+  "camera": { "fov": 45 },
+  "lights": [
+    { "id": "sun", "type": "directional", "direction": [-1.0, -1.0, 0.4], "color": "#fff4e0", "intensity": 2.3, "shadow": true }
+  ],
+  "nodes": [
+    { "id": "ground", "mesh": { "type": "plane", "size": 400 }, "material": { "color": "#2c3340", "roughness": 0.95 } },
+    { "id": "cube", "position": [0, 0.5, 0], "rotation": [0, 25, 0],
+      "mesh": { "type": "box", "size": 1 }, "material": { "color": "#ff7a2f", "roughness": 0.45 } }
+  ]
+}
